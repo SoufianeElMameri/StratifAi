@@ -83,6 +83,109 @@ def add_trading_indecators(ohlc_df):
 
     return ohlc_df
 
+import pandas as pd
+
+def backtest_cross_signal_long(ticker, ohlc_df):
+    print(f'Backtesting {ticker}')
+    risk_to_reward = 1.5
+    cash_per_trade = 100
+    trades = []
+
+    
+
+    entry_row_snapshot = None
+    
+    in_position = False
+    entry_price = None
+    stop_loss = None
+    take_profit = None
+    entry_cost = None
+    position_quantity = None
+    
+
+    for idx, current_row in ohlc_df.iterrows():
+
+        #=========================================================================== ENTRY
+        # check if we are currently inside a position befpre entring a new one 
+        if not in_position:
+            if current_row.get("cross_signal", 0) == 1:
+
+                entry_price = float(current_row["close"])
+                stop_loss = float(current_row["low"])
+
+                if entry_price < stop_loss:
+                    continue
+
+                risk_per_unit = entry_price - stop_loss
+                # gives us a 1.5 risk to reward 
+                take_profit = entry_price + (risk_to_reward * risk_per_unit)
+
+                position_quantity = cash_per_trade / entry_price
+                entry_cost = position_quantity * entry_price
+
+                 # save full feature row at entry
+                entry_row_snapshot = current_row 
+
+                in_position = True
+
+            continue
+
+        #=========================================================================== EXIT CHECK
+        bar_high_price = float(current_row["high"])
+        bar_low_price = float(current_row["low"])
+
+        stop_loss_hit = bar_low_price <= stop_loss
+        take_profit_hit = bar_high_price >= take_profit
+
+        if not (stop_loss_hit or take_profit_hit):
+            continue
+
+        # if the same candle touched the tp and sl we assume the worse 
+        if stop_loss_hit and take_profit_hit:
+            exit_reason = "SL" 
+        else:
+            if stop_loss_hit:
+                exit_reason = "SL" 
+            else:
+                exit_reason = "TP"
+
+        exit_price = stop_loss if exit_reason == "SL" else take_profit
+        exit_cost = position_quantity * exit_price
+
+        net_pnl = exit_cost - entry_cost
+
+        trade_record = entry_row_snapshot.to_dict()
+        trade_record.update({
+            "ticker"            : ticker,
+            "entry_price"       : entry_price,
+            "stop_loss"         : stop_loss,
+            "take_profit"       : take_profit,
+
+            "cash_per_trade"    : cash_per_trade,
+            "quantity"          : position_quantity,
+
+            "entry_cost_basis"  : entry_cost,
+            "exit_price"        : exit_price,
+            "exit_cost_basis"   : exit_cost,
+
+            "net_pnl"           : net_pnl,
+            "exit_reason"       : exit_reason
+        })
+
+        trades.append(trade_record)
+
+        # reseting position state
+        in_position = False
+        entry_row_snapshot = None
+
+        entry_price = None
+        stop_loss = None
+        take_profit = None
+
+        position_quantity = None
+        entry_cost = None
+
+    return pd.DataFrame(trades)
 
 # read ticker by ticker
 for file in ohlc_path.glob("*.parquet"):
@@ -94,4 +197,8 @@ for file in ohlc_path.glob("*.parquet"):
     #prepare the ticker ohlc for trading
     ohlc_df = prepare_ohlc(ohlc_df)
 
-    
+    trades = backtest_cross_signal_long(ticker , ohlc_df)
+
+    trades.to_csv(f'{ticker}_trades.csv', index=False)
+
+    input('Pause')
