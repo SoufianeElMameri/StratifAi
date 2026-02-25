@@ -186,18 +186,26 @@ def backtest_cross_signal_long(ticker, ohlc_df):
 
     return pd.DataFrame(trades)
 
-# read ticker by ticker
-for file in ohlc_path.glob("*.parquet"):
-    # reacd ticker name
-    ticker = file.stem
-    # read ohlcv
-    ohlc_df = pd.read_parquet(file)
-    
-    #prepare the ticker ohlc for trading
-    ohlc_df = prepare_ohlc(ohlc_df)
+def main():
+    # list to hold all trades from multiple tickers
+    all_trades_list = []
+    # read ticker by ticker
+    for file in ohlc_path.glob("*.parquet"):
+        # reacd ticker name
+        ticker = file.stem
+        # read ohlcv
+        ohlc_df = pd.read_parquet(file)
+        
+        #prepare the ticker ohlc for trading
+        ohlc_df = prepare_ohlc(ohlc_df)
+        # run backtest on long trades buy only 
+        trades_df = backtest_cross_signal_long(ticker , ohlc_df)
+        # append the trades to the all trades lsit
+        all_trades_list.append(trades_df)
+    # concatt the different df in the list into one df
+    all_trades_df = pd.concat(all_trades_list, ignore_index=True) 
+    # save the df
+    all_trades_df.to_csv("all_trades.csv", index=False)
 
-    trades = backtest_cross_signal_long(ticker , ohlc_df)
-
-    trades.to_csv(f'{ticker}_trades.csv', index=False)
-
-    input('Pause')
+if __name__ == "__main__":
+    main()
