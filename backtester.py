@@ -85,8 +85,9 @@ def add_trading_indecators(ohlc_df):
 
 import pandas as pd
 
-def backtest_cross_signal_long(ticker, ohlc_df):
+def backtest_cross_signal(ticker, ohlc_df, trade_direction):
     print(f'Backtesting {ticker}')
+
     risk_to_reward = 1.5
     cash_per_trade = 100
     trades = []
@@ -102,25 +103,47 @@ def backtest_cross_signal_long(ticker, ohlc_df):
     entry_cost = None
     position_quantity = None
     
+    position_direction = ''
 
     for idx, current_row in ohlc_df.iterrows():
-
+        bar_low   = current_row["low"]
+        bar_high  = current_row["high"]
+        bar_close = current_row["close"]
         #=========================================================================== ENTRY
         # check if we are currently inside a position befpre entring a new one 
         if not in_position:
-            if current_row.get("cross_signal", 0) == 1:
+            if current_row["cross_signal"] == 1 and trade_direction in ["long", "both"]:
 
                 entry_price = float(current_row["close"])
                 stop_loss = float(current_row["low"])
 
-                if entry_price < stop_loss:
-                    continue
-
                 risk_per_unit = entry_price - stop_loss
                 if risk_per_unit <= 0:
                     continue 
+                position_direction = 'long'
                 # gives us a 1.5 risk to reward 
                 take_profit = entry_price + (risk_to_reward * risk_per_unit)
+
+                position_quantity = cash_per_trade / risk_per_unit
+                entry_cost = position_quantity * entry_price
+
+                 # save full feature row at entry
+                entry_row_snapshot = current_row 
+
+                in_position = True
+
+            if current_row["cross_signal"] == -1 and trade_direction in ["short", "both"]:
+
+                entry_price = float(current_row["close"])
+                stop_loss = float(current_row["high"])
+
+                risk_per_unit =  stop_loss - entry_price
+                if risk_per_unit <= 0:
+                    continue 
+
+                position_direction = 'short'
+                # gives us a 1.5 risk to reward 
+                take_profit = entry_price - (risk_to_reward * risk_per_unit)
 
                 position_quantity = cash_per_trade / risk_per_unit
                 entry_cost = position_quantity * entry_price
@@ -133,11 +156,14 @@ def backtest_cross_signal_long(ticker, ohlc_df):
             continue
 
         #=========================================================================== EXIT CHECK
-        bar_high_price = float(current_row["high"])
-        bar_low_price = float(current_row["close"])
 
-        stop_loss_hit = bar_low_price <= stop_loss
-        take_profit_hit = bar_high_price >= take_profit
+        if position_direction == "long":
+            stop_loss_hit = bar_close <= stop_loss
+            take_profit_hit = bar_high >= take_profit
+
+        elif position_direction == "short":
+            stop_loss_hit = bar_close >= stop_loss
+            take_profit_hit = bar_low <= take_profit
 
         if not (stop_loss_hit or take_profit_hit):
             continue
@@ -148,7 +174,11 @@ def backtest_cross_signal_long(ticker, ohlc_df):
         else:
             exit_reason = "TP"
 
-        exit_price = stop_loss if exit_reason == "SL" else take_profit
+        if exit_reason == "SL":
+            exit_price = bar_close 
+        else:
+            exit_price = take_profit
+            
         exit_cost = position_quantity * exit_price
 
         net_pnl = exit_cost - entry_cost
@@ -186,7 +216,7 @@ def backtest_cross_signal_long(ticker, ohlc_df):
 
     return pd.DataFrame(trades)
 
-def main():
+def main(trade_direction):
     # list to hold all trades from multiple tickers
     all_trades_list = []
     # read ticker by ticker
@@ -199,7 +229,7 @@ def main():
         #prepare the ticker ohlc for trading
         ohlc_df = prepare_ohlc(ohlc_df)
         # run backtest on long trades buy only 
-        trades_df = backtest_cross_signal_long(ticker , ohlc_df)
+        trades_df = backtest_cross_signal(ticker , ohlc_df, trade_direction)
         # append the trades to the all trades lsit
         all_trades_list.append(trades_df)
     # concatt the different df in the list into one df
@@ -208,4 +238,6 @@ def main():
     all_trades_df.to_csv("all_trades.csv", index=False)
 
 if __name__ == "__main__":
-    main()
+
+    trade_direction = input('Please enter the trade direction u want to backtest\nlong / short / both:\n:')
+    main(trade_direction)
