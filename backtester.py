@@ -117,10 +117,12 @@ def backtest_cross_signal_long(ticker, ohlc_df):
                     continue
 
                 risk_per_unit = entry_price - stop_loss
+                if risk_per_unit <= 0:
+                    continue 
                 # gives us a 1.5 risk to reward 
                 take_profit = entry_price + (risk_to_reward * risk_per_unit)
 
-                position_quantity = cash_per_trade / entry_price
+                position_quantity = cash_per_trade / risk_per_unit
                 entry_cost = position_quantity * entry_price
 
                  # save full feature row at entry
@@ -132,7 +134,7 @@ def backtest_cross_signal_long(ticker, ohlc_df):
 
         #=========================================================================== EXIT CHECK
         bar_high_price = float(current_row["high"])
-        bar_low_price = float(current_row["low"])
+        bar_low_price = float(current_row["close"])
 
         stop_loss_hit = bar_low_price <= stop_loss
         take_profit_hit = bar_high_price >= take_profit
@@ -140,14 +142,11 @@ def backtest_cross_signal_long(ticker, ohlc_df):
         if not (stop_loss_hit or take_profit_hit):
             continue
 
-        # if the same candle touched the tp and sl we assume the worse 
-        if stop_loss_hit and take_profit_hit:
+
+        if stop_loss_hit:
             exit_reason = "SL" 
         else:
-            if stop_loss_hit:
-                exit_reason = "SL" 
-            else:
-                exit_reason = "TP"
+            exit_reason = "TP"
 
         exit_price = stop_loss if exit_reason == "SL" else take_profit
         exit_cost = position_quantity * exit_price
