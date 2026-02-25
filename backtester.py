@@ -7,6 +7,11 @@ from ta.volatility import AverageTrueRange, BollingerBands
 # path to ohlcs
 ohlc_path = Path("60minute")
 
+def validate_ohlc(ohlc_df):
+    if len(ohlc_df) < 1500:
+        print('skipping ticker, ohlc size is too small...')
+        return False
+    return True
 # function that takes in and ohlc and prepares it for the backtester
 def prepare_ohlc(ohlc_df):
     #drop unnecessary columns
@@ -22,6 +27,17 @@ def prepare_ohlc(ohlc_df):
         "v": "volume",
         "t": "date"
     }, inplace=True)
+
+    # keep only weekdays bars 
+    ohlc_df = ohlc_df[ohlc_df["date"].dt.weekday < 5]
+
+    # market open time and market close time
+    start_time = pd.to_datetime("09:30").time()
+    end_time   = pd.to_datetime("16:00").time()
+
+    # keep only open market bars remove outside trading market bars
+    times = ohlc_df["date"].dt.time
+    ohlc_df = ohlc_df[(times >= start_time) & (times <= end_time)]
     #add trading indecators to the ohlcs
     ohlc_df= add_trading_indecators(ohlc_df)
     return ohlc_df
@@ -226,6 +242,8 @@ def main(trade_direction):
         # read ohlcv
         ohlc_df = pd.read_parquet(file)
         
+        if not validate_ohlc(ohlc_df):
+            continue
         #prepare the ticker ohlc for trading
         ohlc_df = prepare_ohlc(ohlc_df)
         # run backtest on long trades buy only 
