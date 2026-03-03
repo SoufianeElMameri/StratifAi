@@ -105,7 +105,7 @@ import pandas as pd
 def backtest_cross_signal(ticker, ohlc_df, trade_direction):
     print(f'Backtesting {ticker}')
 
-    risk_to_reward = 1.5
+    risk_to_reward = 2.1
     cash_per_trade = 100
     trades = []
 
@@ -137,6 +137,7 @@ def backtest_cross_signal(ticker, ohlc_df, trade_direction):
                 risk_per_unit = entry_price - stop_loss
                 if risk_per_unit <= 0:
                     continue 
+                
                 position_direction = 'long'
                 # gives us a 1.5 risk to reward 
                 take_profit = entry_price + (risk_to_reward * risk_per_unit)
@@ -198,6 +199,7 @@ def backtest_cross_signal(ticker, ohlc_df, trade_direction):
             "entry_price"       : entry_price,
             "stop_loss"         : stop_loss,
             "take_profit"       : take_profit,
+            "risk_to_reward"    : risk_to_reward,
 
             "cash_per_trade"    : cash_per_trade,
             "quantity"          : position_quantity,
@@ -271,14 +273,18 @@ def matrix_generation(all_trades_df, test_name):
     # printing results
     print("\n============================ METRICS ============================")
     print("Total trades:         ", total_trades)
-    print("Win rate (%):         ", win_rate, 2)
-    print("Total return (%):     ", total_return_pct, 2)
-    print("Sharpe ratio:         ", sharpe, 4) 
+    print("Win rate (%):         ", win_rate)
+    print("total_pnl:            ", total_pnl)
+    print("Total return (%):     ", total_return_pct)
+    print("Sharpe ratio:         ", sharpe) 
 
-    matrix_df['total_trades']           = total_trades
-    matrix_df['win_rate']               = win_rate
-    matrix_df['sharpe']                 = sharpe
-    matrix_df['total_return_pct']       = total_return_pct
+    matrix_df = pd.DataFrame([{
+        "total_trades": total_trades,
+        "win_rate": win_rate,
+        "sharpe": sharpe,
+        "total_return_pct": total_return_pct
+    }])
+
     
     # SAVE MATRIX
     matrix_df.to_csv(f"{test_name}_matrix_df.csv")
