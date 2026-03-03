@@ -3,6 +3,7 @@ import pandas as pd
 from ta.trend import SMAIndicator, MACD, ADXIndicator
 from ta.momentum import RSIIndicator
 from ta.volatility import AverageTrueRange, BollingerBands
+import numpy as np
 
 # path to ohlcs
 ohlc_path = Path("60minute")
@@ -140,9 +141,6 @@ def backtest_cross_signal(ticker, ohlc_df, trade_direction):
                 # gives us a 1.5 risk to reward 
                 take_profit = entry_price + (risk_to_reward * risk_per_unit)
 
-                position_quantity = cash_per_trade / risk_per_unit
-                entry_cost = position_quantity * entry_price
-
                  # save full feature row at entry
                 entry_row_snapshot = current_row 
 
@@ -161,9 +159,6 @@ def backtest_cross_signal(ticker, ohlc_df, trade_direction):
                 # gives us a 1.5 risk to reward 
                 take_profit = entry_price - (risk_to_reward * risk_per_unit)
 
-                position_quantity = cash_per_trade / risk_per_unit
-                entry_cost = position_quantity * entry_price
-
                  # save full feature row at entry
                 entry_row_snapshot = current_row 
 
@@ -174,31 +169,29 @@ def backtest_cross_signal(ticker, ohlc_df, trade_direction):
         #=========================================================================== EXIT CHECK
 
         if position_direction == "long":
-            stop_loss_hit = bar_close <= stop_loss
+            stop_loss_hit = bar_low <= stop_loss
             take_profit_hit = bar_high >= take_profit
 
         elif position_direction == "short":
-            stop_loss_hit = bar_close >= stop_loss
+            stop_loss_hit = bar_high >= stop_loss
             take_profit_hit = bar_low <= take_profit
 
         if not (stop_loss_hit or take_profit_hit):
             continue
 
-
+        # we prioritize stop loss in case stop loss and tp hit at the same bar to be conservative
         if stop_loss_hit:
             exit_reason = "SL" 
         else:
             exit_reason = "TP"
-
+        # save exit price based on the type of exit
         if exit_reason == "SL":
-            exit_price = bar_close 
+            exit_price  = stop_loss 
+            net_pnl     = -cash_per_trade 
         else:
-            exit_price = take_profit
-            
-        exit_cost = position_quantity * exit_price
-
-        net_pnl = exit_cost - entry_cost
-
+            exit_price  = take_profit
+            net_pnl     = cash_per_trade * risk_to_reward
+        # save data to the trade record
         trade_record = entry_row_snapshot.to_dict()
         trade_record.update({
             "ticker"            : ticker,
@@ -208,15 +201,12 @@ def backtest_cross_signal(ticker, ohlc_df, trade_direction):
 
             "cash_per_trade"    : cash_per_trade,
             "quantity"          : position_quantity,
-
-            "entry_cost_basis"  : entry_cost,
             "exit_price"        : exit_price,
-            "exit_cost_basis"   : exit_cost,
 
             "net_pnl"           : net_pnl,
             "exit_reason"       : exit_reason
         })
-
+        # append new trade to the trades lists
         trades.append(trade_record)
 
         # reseting position state
@@ -232,7 +222,7 @@ def backtest_cross_signal(ticker, ohlc_df, trade_direction):
 
     return pd.DataFrame(trades)
 
-def main(trade_direction):
+def main(trade_direction, test_name):
     # list to hold all trades from multiple tickers
     all_trades_list = []
     # read ticker by ticker
@@ -253,9 +243,49 @@ def main(trade_direction):
     # concatt the different df in the list into one df
     all_trades_df = pd.concat(all_trades_list, ignore_index=True) 
     # save the df
-    all_trades_df.to_csv("all_trades.csv", index=False)
+    all_trades_df.to_csv(f"{test_name}_all_trades.csv", index=False)
+    matrix_generation(all_trades_df, test_name)
+
+def matrix_generation(all_trades_df, test_name):
+    matrix_df = pd.DataFrame()
+    # calculate the number of trades in the trade file
+    total_trades = len(all_trades_df)
+    # calculate the win rate 
+    wins = (all_trades_df["exit_reason"] == "TP").sum()
+    win_rate = (wins / total_trades) * 100
+
+    #  calculate the percantage return 
+    all_trades_df["ret"] = all_trades_df["net_pnl"] / all_trades_df["cash_per_trade"]
+
+    # calcualte the total return
+    total_pnl = all_trades_df["net_pnl"].sum()
+    total_capital = all_trades_df["cash_per_trade"].sum()
+    total_return_pct = (total_pnl / total_capital) * 100
+
+    # calculating gthe sharp ratio
+    ret_mean = all_trades_df["ret"].mean()
+    ret_std = all_trades_df["ret"].std(ddof=1)
+
+    sharpe = (ret_mean / ret_std) * np.sqrt(total_trades) 
+
+    # printing results
+    print("\n============================ METRICS ============================")
+    print("Total trades:         ", total_trades)
+    print("Win rate (%):         ", win_rate, 2)
+    print("Total return (%):     ", total_return_pct, 2)
+    print("Sharpe ratio:         ", sharpe, 4) 
+
+    matrix_df['total_trades']           = total_trades
+    matrix_df['win_rate']               = win_rate
+    matrix_df['sharpe']                 = sharpe
+    matrix_df['total_return_pct']       = total_return_pct
+    
+    # SAVE MATRIX
+    matrix_df.to_csv(f"{test_name}_matrix_df.csv")
+
 
 if __name__ == "__main__":
 
     trade_direction = input('Please enter the trade direction u want to backtest\nlong / short / both:\n:')
-    main(trade_direction)
+    test_name       = input('Please enter the name of this test \n:')
+    main(trade_direction, test_name)
