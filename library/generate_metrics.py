@@ -3,7 +3,7 @@ import numpy as np
 import pandas as pd
 
 
-def perf_matrix_generation(all_trades_df, test_name):
+def perf_matrix_generation(all_trades_df, test_name, output_metrics_path):
     matrix_df = pd.DataFrame()
     # calculate the number of trades in the trade file
     total_trades = len(all_trades_df)
@@ -14,32 +14,26 @@ def perf_matrix_generation(all_trades_df, test_name):
     #  calculate the percantage return 
     all_trades_df["ret"] = all_trades_df["net_pnl"] / all_trades_df["cash_per_trade"]
 
-    # calcualte the total return
-    total_pnl = all_trades_df["net_pnl"].sum()
-    total_capital = all_trades_df["cash_per_trade"].sum()
-    total_return_pct = (total_pnl / total_capital) * 100
+    avg_ret = all_trades_df["ret"].mean()             
+    avg_pct_per_trade = avg_ret          
 
-    # calculating gthe sharp ratio
-    ret_mean = all_trades_df["ret"].mean()
-    ret_std = all_trades_df["ret"].std(ddof=1)
-
-    sharpe = (ret_mean / ret_std) * np.sqrt(total_trades) 
 
     # printing results
     print("\n============================ METRICS ============================")
     print("Total trades:         ", total_trades)
     print("Win rate (%):         ", win_rate)
-    print("total_pnl:            ", total_pnl)
-    print("Total return (%):     ", total_return_pct)
-    print("Sharpe ratio:         ", sharpe) 
+    print("average % per trade.: ", avg_pct_per_trade)
 
     matrix_df = pd.DataFrame([{
         "total_trades": total_trades,
         "win_rate": win_rate,
-        "sharpe": sharpe,
-        "total_return_pct": total_return_pct
+        "avg_pct_per_trade": avg_pct_per_trade
     }])
 
     
     # SAVE MATRIX
-    matrix_df.to_csv(f"{test_name}_matrix_df.csv")
+    matrix_df.to_csv(f"{output_metrics_path}/{test_name}_matrix_df.csv")
+
+if __name__ == "__main__":
+    all_trades_df = pd.read_csv('output/trades/fixedmok_all_trades.csv')
+    perf_matrix_generation(all_trades_df, 'v2', 'output/metrics')

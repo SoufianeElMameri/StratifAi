@@ -233,19 +233,15 @@ def backtest_cross_signal_fixed_rr(ticker, ohlc_df, trade_direction):
 def backtest_cross_signal(ticker, ohlc_df, trade_direction):
     print(f'Backtesting {ticker}')
 
-    risk_to_reward = 2
     cash_per_trade = 100
     trades = []
-
-    
 
     entry_row_snapshot = None
     
     in_position = False
+    entering_position = False
+    
     entry_price = None
-    stop_loss = None
-    take_profit = None
-    entry_cost = None
     position_quantity = None
     
     position_direction = ''
@@ -254,47 +250,41 @@ def backtest_cross_signal(ticker, ohlc_df, trade_direction):
         bar_low   = current_row["low"]
         bar_high  = current_row["high"]
         bar_close = current_row["close"]
+        bar_open  = current_row["open"]
         #=========================================================================== ENTRY
         # check if we are currently inside a position befpre entring a new one 
-        if not in_position:
+        if not in_position and not entering_position:
             if current_row["cross_signal"] == 1 and trade_direction in ["long", "both"]:
-
-                entry_price = float(current_row["close"])
-                stop_loss = float(current_row["low"])
-
-                risk_per_unit = entry_price - stop_loss
-                if risk_per_unit <= 0:
-                    continue 
-                position_quantity = cash_per_trade / risk_per_unit
                 position_direction = 'long'
-                # gives us a 1.5 risk to reward 
-                take_profit = entry_price + (risk_to_reward * risk_per_unit)
 
-                 # save full feature row at entry
-                entry_row_snapshot = current_row 
-
-                in_position = True
+                entering_position = True
 
             if current_row["cross_signal"] == -1 and trade_direction in ["short", "both"]:
-
-                entry_price = float(current_row["close"])
-                stop_loss = float(current_row["high"])
-
-                risk_per_unit =  stop_loss - entry_price
-                if risk_per_unit <= 0:
-                    continue 
-                position_quantity = cash_per_trade / risk_per_unit
                 position_direction = 'short'
-                # gives us a 1.5 risk to reward 
-                take_profit = entry_price - (risk_to_reward * risk_per_unit)
 
+                entering_position = True
+
+            continue
+        if entering_position:
+            if position_direction == 'long':
+                
+                entry_price = bar_open
+                in_position = True
+                entering_position = False
+
+                position_quantity = cash_per_trade / entry_price
                  # save full feature row at entry
                 entry_row_snapshot = current_row 
 
+            if position_direction == 'short':
+                entry_price = bar_open
                 in_position = True
+                entering_position = False
 
-            continue
-
+                position_quantity = cash_per_trade / entry_price
+                 # save full feature row at entry
+                entry_row_snapshot = current_row 
+            
         #=========================================================================== EXIT CHECK
 
         if position_direction == "long":
@@ -315,14 +305,9 @@ def backtest_cross_signal(ticker, ohlc_df, trade_direction):
         trade_record.update({
             "ticker"            : ticker,
             "entry_price"       : entry_price,
-            "stop_loss"         : stop_loss,
-            "take_profit"       : take_profit,
-            "risk_to_reward"    : risk_to_reward,
-
             "cash_per_trade"    : cash_per_trade,
             "quantity"          : position_quantity,
             "exit_price"        : exit_price,
-
             "net_pnl"           : net_pnl,
         })
         # append new trade to the trades lists
@@ -330,12 +315,10 @@ def backtest_cross_signal(ticker, ohlc_df, trade_direction):
 
         # reseting position state
         in_position = False
+        entering_position = False
         entry_row_snapshot = None
 
         entry_price = None
-        stop_loss = None
-        take_profit = None
-
         position_quantity = None
 
     return pd.DataFrame(trades)
@@ -362,8 +345,8 @@ def main(trade_direction, test_name):
     # concatt the different df in the list into one df
     all_trades_df = pd.concat(all_trades_list, ignore_index=True) 
     # save the df
-    all_trades_df.to_csv(f"{test_name}_all_trades.csv", index=False)
-    perf_matrix_generation(all_trades_df, test_name)
+    all_trades_df.to_csv(f"{output_trade_path}/{test_name}_all_trades.csv", index=False)
+    perf_matrix_generation(all_trades_df, test_name, output_metrics_path)
 
 
 if __name__ == "__main__":
