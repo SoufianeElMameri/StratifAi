@@ -5,8 +5,12 @@ from ta.momentum import RSIIndicator
 from ta.volatility import AverageTrueRange, BollingerBands
 import numpy as np
 
+from library.generate_metrics import perf_matrix_generation
 # path to ohlcs
 ohlc_path = Path("60minute")
+output_trade_path   = Path("output/trades")
+output_metrics_path = Path("output/metrics")
+
 
 def validate_ohlc(ohlc_df):
     if len(ohlc_df) < 1500:
@@ -46,8 +50,9 @@ def prepare_ohlc(ohlc_df):
 # function that adds all the neccessary features for the backtester and ml mdoels
 def add_trading_indecators(ohlc_df):
     # adding the sma bands 
-    fast, slow = 20, 50
+    fast,mid, slow = 20, 50, 200
     ohlc_df[f"sma_{fast}"] = SMAIndicator(close=ohlc_df["close"], window=fast).sma_indicator()
+    ohlc_df[f"sma_{mid}"] = SMAIndicator(close=ohlc_df["close"], window=mid).sma_indicator()
     ohlc_df[f"sma_{slow}"] = SMAIndicator(close=ohlc_df["close"], window=slow).sma_indicator()
 
     # calculating the difference in the bands
@@ -105,7 +110,7 @@ import pandas as pd
 def backtest_cross_signal(ticker, ohlc_df, trade_direction):
     print(f'Backtesting {ticker}')
 
-    risk_to_reward = 2.1
+    risk_to_reward = 2
     cash_per_trade = 100
     trades = []
 
@@ -137,7 +142,7 @@ def backtest_cross_signal(ticker, ohlc_df, trade_direction):
                 risk_per_unit = entry_price - stop_loss
                 if risk_per_unit <= 0:
                     continue 
-                
+                position_quantity = cash_per_trade / risk_per_unit
                 position_direction = 'long'
                 # gives us a 1.5 risk to reward 
                 take_profit = entry_price + (risk_to_reward * risk_per_unit)
@@ -155,7 +160,7 @@ def backtest_cross_signal(ticker, ohlc_df, trade_direction):
                 risk_per_unit =  stop_loss - entry_price
                 if risk_per_unit <= 0:
                     continue 
-
+                position_quantity = cash_per_trade / risk_per_unit
                 position_direction = 'short'
                 # gives us a 1.5 risk to reward 
                 take_profit = entry_price - (risk_to_reward * risk_per_unit)
@@ -183,15 +188,15 @@ def backtest_cross_signal(ticker, ohlc_df, trade_direction):
         # we prioritize stop loss in case stop loss and tp hit at the same bar to be conservative
         if stop_loss_hit:
             exit_reason = "SL" 
+            exit_price  = stop_loss
         else:
             exit_reason = "TP"
-        # save exit price based on the type of exit
-        if exit_reason == "SL":
-            exit_price  = stop_loss 
-            net_pnl     = -cash_per_trade 
-        else:
             exit_price  = take_profit
-            net_pnl     = cash_per_trade * risk_to_reward
+        # save exit price based on the type of exit
+        if position_direction == "long":
+            net_pnl = (exit_price - entry_price) * position_quantity
+        else:  # short
+            net_pnl = (entry_price - exit_price) * position_quantity
         # save data to the trade record
         trade_record = entry_row_snapshot.to_dict()
         trade_record.update({
@@ -246,48 +251,7 @@ def main(trade_direction, test_name):
     all_trades_df = pd.concat(all_trades_list, ignore_index=True) 
     # save the df
     all_trades_df.to_csv(f"{test_name}_all_trades.csv", index=False)
-    matrix_generation(all_trades_df, test_name)
-
-def matrix_generation(all_trades_df, test_name):
-    matrix_df = pd.DataFrame()
-    # calculate the number of trades in the trade file
-    total_trades = len(all_trades_df)
-    # calculate the win rate 
-    wins = (all_trades_df["exit_reason"] == "TP").sum()
-    win_rate = (wins / total_trades) * 100
-
-    #  calculate the percantage return 
-    all_trades_df["ret"] = all_trades_df["net_pnl"] / all_trades_df["cash_per_trade"]
-
-    # calcualte the total return
-    total_pnl = all_trades_df["net_pnl"].sum()
-    total_capital = all_trades_df["cash_per_trade"].sum()
-    total_return_pct = (total_pnl / total_capital) * 100
-
-    # calculating gthe sharp ratio
-    ret_mean = all_trades_df["ret"].mean()
-    ret_std = all_trades_df["ret"].std(ddof=1)
-
-    sharpe = (ret_mean / ret_std) * np.sqrt(total_trades) 
-
-    # printing results
-    print("\n============================ METRICS ============================")
-    print("Total trades:         ", total_trades)
-    print("Win rate (%):         ", win_rate)
-    print("total_pnl:            ", total_pnl)
-    print("Total return (%):     ", total_return_pct)
-    print("Sharpe ratio:         ", sharpe) 
-
-    matrix_df = pd.DataFrame([{
-        "total_trades": total_trades,
-        "win_rate": win_rate,
-        "sharpe": sharpe,
-        "total_return_pct": total_return_pct
-    }])
-
-    
-    # SAVE MATRIX
-    matrix_df.to_csv(f"{test_name}_matrix_df.csv")
+    perf_matrix_generation(all_trades_df, test_name)
 
 
 if __name__ == "__main__":
