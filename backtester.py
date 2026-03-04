@@ -107,7 +107,7 @@ def add_trading_indecators(ohlc_df):
 
 import pandas as pd
 
-def backtest_cross_signal(ticker, ohlc_df, trade_direction):
+def backtest_cross_signal_fixed_rr(ticker, ohlc_df, trade_direction):
     print(f'Backtesting {ticker}')
 
     risk_to_reward = 2
@@ -228,6 +228,118 @@ def backtest_cross_signal(ticker, ohlc_df, trade_direction):
         entry_cost = None
 
     return pd.DataFrame(trades)
+
+
+def backtest_cross_signal(ticker, ohlc_df, trade_direction):
+    print(f'Backtesting {ticker}')
+
+    risk_to_reward = 2
+    cash_per_trade = 100
+    trades = []
+
+    
+
+    entry_row_snapshot = None
+    
+    in_position = False
+    entry_price = None
+    stop_loss = None
+    take_profit = None
+    entry_cost = None
+    position_quantity = None
+    
+    position_direction = ''
+
+    for idx, current_row in ohlc_df.iterrows():
+        bar_low   = current_row["low"]
+        bar_high  = current_row["high"]
+        bar_close = current_row["close"]
+        #=========================================================================== ENTRY
+        # check if we are currently inside a position befpre entring a new one 
+        if not in_position:
+            if current_row["cross_signal"] == 1 and trade_direction in ["long", "both"]:
+
+                entry_price = float(current_row["close"])
+                stop_loss = float(current_row["low"])
+
+                risk_per_unit = entry_price - stop_loss
+                if risk_per_unit <= 0:
+                    continue 
+                position_quantity = cash_per_trade / risk_per_unit
+                position_direction = 'long'
+                # gives us a 1.5 risk to reward 
+                take_profit = entry_price + (risk_to_reward * risk_per_unit)
+
+                 # save full feature row at entry
+                entry_row_snapshot = current_row 
+
+                in_position = True
+
+            if current_row["cross_signal"] == -1 and trade_direction in ["short", "both"]:
+
+                entry_price = float(current_row["close"])
+                stop_loss = float(current_row["high"])
+
+                risk_per_unit =  stop_loss - entry_price
+                if risk_per_unit <= 0:
+                    continue 
+                position_quantity = cash_per_trade / risk_per_unit
+                position_direction = 'short'
+                # gives us a 1.5 risk to reward 
+                take_profit = entry_price - (risk_to_reward * risk_per_unit)
+
+                 # save full feature row at entry
+                entry_row_snapshot = current_row 
+
+                in_position = True
+
+            continue
+
+        #=========================================================================== EXIT CHECK
+
+        if position_direction == "long":
+            if current_row["cross_signal"] == -1:
+                exit_price = bar_close
+                net_pnl = (exit_price - entry_price) * position_quantity
+            else :
+                continue
+        elif position_direction == "short":
+            if current_row["cross_signal"] == 1:
+                exit_price = bar_close
+                net_pnl = (entry_price - exit_price) * position_quantity
+            else :
+                continue
+
+        # save data to the trade record
+        trade_record = entry_row_snapshot.to_dict()
+        trade_record.update({
+            "ticker"            : ticker,
+            "entry_price"       : entry_price,
+            "stop_loss"         : stop_loss,
+            "take_profit"       : take_profit,
+            "risk_to_reward"    : risk_to_reward,
+
+            "cash_per_trade"    : cash_per_trade,
+            "quantity"          : position_quantity,
+            "exit_price"        : exit_price,
+
+            "net_pnl"           : net_pnl,
+        })
+        # append new trade to the trades lists
+        trades.append(trade_record)
+
+        # reseting position state
+        in_position = False
+        entry_row_snapshot = None
+
+        entry_price = None
+        stop_loss = None
+        take_profit = None
+
+        position_quantity = None
+
+    return pd.DataFrame(trades)
+
 
 def main(trade_direction, test_name):
     # list to hold all trades from multiple tickers

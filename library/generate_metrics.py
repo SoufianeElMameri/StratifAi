@@ -8,7 +8,7 @@ def perf_matrix_generation(all_trades_df, test_name):
     # calculate the number of trades in the trade file
     total_trades = len(all_trades_df)
     # calculate the win rate 
-    wins = (all_trades_df["exit_reason"] == "TP").sum()
+    wins = (all_trades_df["net_pnl"] > 0).sum()
     win_rate = (wins / total_trades) * 100
 
     #  calculate the percantage return 
