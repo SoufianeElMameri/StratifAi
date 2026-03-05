@@ -14,14 +14,13 @@ def feature_engineering_nd_data_cleaning(all_trades_df):
     all_trades_df["dist_sma_50"]  = (all_trades_df["close"] - all_trades_df["sma_50"]) / all_trades_df["close"]
     all_trades_df["dist_sma_200"] = (all_trades_df["close"] - all_trades_df["sma_200"]) / all_trades_df["close"]
 
-
     # scaling the macd histogram
     all_trades_df["macd_hist_pct"] = all_trades_df["macd_hist"] / all_trades_df["close"]
 
     # columns to drop
     drop_cols = [
         "date","ticker", "net_pnl", "exit_price", "quantity",
-        "cash_per_trade", "entry_price"
+        "cash_per_trade", "entry_price", "target"
     ]
     #  save the columns before dropping them
     dropped_columns = all_trades_df[drop_cols].copy()
@@ -47,9 +46,4 @@ def feature_engineering_nd_data_cleaning(all_trades_df):
     X = all_trades_df[feature_cols].astype(float)
     y_reg   = all_trades_df["target"].astype(float)   
 
-    scaler = StandardScaler()
-    X_scaled = scaler.fit_transform(X)
-
-    print("ML dataset ready:")
-
-    return dropped_columns, y_reg, scaler, X_scaled
+    return dropped_columns.loc[X.index], y_reg, X

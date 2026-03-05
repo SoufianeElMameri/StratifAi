@@ -6,6 +6,7 @@ from library.generate_metrics import perf_matrix_generation
 from library.feature_engineering import feature_engineering_nd_data_cleaning
 from library.backtester import backtest_cross_signal
 from library.indicators_library import add_trading_indecators
+from library.train_and_test_models import train_xgb_and_save
 
 
 # path to ohlcs
@@ -86,10 +87,19 @@ def run_metrics_only():
 
 
 def run_feature_engineering_only():
+    base_name = input("Please enter the name of this test:\n:")
     file_name = input("Enter trades CSV file name:\n:")
     all_trades_df = pd.read_csv(f"{output_trade_path}/{file_name}")
-    dropped_columns, y_reg, scaler, X_scaled = feature_engineering_nd_data_cleaning(all_trades_df)
+    dropped_columns, y_reg, X = feature_engineering_nd_data_cleaning(all_trades_df)
 
+    dropped_columns.to_parquet(f"output/ml_data/{base_name}_meta.parquet")
+    X.to_parquet(f"output/ml_data/{base_name}_features.parquet")
+    y_reg.to_frame("target").to_parquet(f"output/ml_data/{base_name}_target.parquet")
+
+def run_feature_ml_training_and_test():
+    file_name = input("Enter trades CSV file name:\n:")
+    all_trades_df = pd.read_csv(f"{output_trade_path}/{file_name}")
+    model, scaler, out = train_xgb_and_save(all_trades_df)
 
 def run_backtest_only():
     trade_direction = input("Please enter the trade direction:\nlong / short / both\n:")
@@ -167,5 +177,7 @@ if __name__ == "__main__":
         run_metrics_only()
     elif choice == "4":
         run_feature_engineering_only()
+    elif choice == "5":
+        run_feature_ml_training_and_test()
     elif choice == '0':
         print("Invalid choice. Exiting.")
