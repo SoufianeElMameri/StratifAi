@@ -24,8 +24,7 @@ def feature_engineering_nd_data_cleaning(all_trades_df):
     ]
     #  save the columns before dropping them
     dropped_columns = all_trades_df[drop_cols].copy()
-    # drop the columns we dont need 
-    all_trades_df.drop(columns=drop_cols, inplace=True, errors="ignore")
+    
     
     feature_cols = [
         "sma_diff",
@@ -46,4 +45,7 @@ def feature_engineering_nd_data_cleaning(all_trades_df):
     X = all_trades_df[feature_cols].astype(float)
     y_reg   = all_trades_df["target"].astype(float)   
 
+    # drop the columns we dont need 
+    all_trades_df.drop(columns=drop_cols, inplace=True, errors="ignore")
+    
     return dropped_columns.loc[X.index], y_reg, X

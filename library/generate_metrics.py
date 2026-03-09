@@ -3,7 +3,7 @@ import numpy as np
 import pandas as pd
 
 
-def perf_matrix_generation(all_trades_df, test_name, output_metrics_path):
+def perf_matrix_generation(all_trades_df, test_name='default', output_metrics_path = "output/metrics"):
     matrix_df = pd.DataFrame()
     # calculate the number of trades in the trade file
     total_trades = len(all_trades_df)
@@ -13,20 +13,21 @@ def perf_matrix_generation(all_trades_df, test_name, output_metrics_path):
 
     #  calculate the percantage return 
     all_trades_df["ret"] = all_trades_df["net_pnl"] / all_trades_df["cash_per_trade"]
-
-    avg_ret = all_trades_df["ret"].mean()             
-    avg_pct_per_trade = avg_ret          
+    total_pnl = all_trades_df["net_pnl"].sum()
+    avg_pct_per_trade = all_trades_df["ret"].mean()      
 
 
     # printing results
     print("\n============================ METRICS ============================")
     print("Total trades:         ", total_trades)
     print("Win rate (%):         ", win_rate)
+    print("total_pnl:            ", total_pnl)
     print("average % per trade.: ", avg_pct_per_trade)
 
     matrix_df = pd.DataFrame([{
         "total_trades": total_trades,
         "win_rate": win_rate,
+        "total_pnl": total_pnl,
         "avg_pct_per_trade": avg_pct_per_trade
     }])
 

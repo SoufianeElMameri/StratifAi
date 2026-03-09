@@ -6,6 +6,7 @@ from sklearn.metrics import mean_squared_error, mean_absolute_error, r2_score
 from sklearn.preprocessing import StandardScaler
 
 from library.feature_engineering import feature_engineering_nd_data_cleaning 
+from library.generate_metrics import perf_matrix_generation 
 
 
 def train_xgb_and_save(all_trades_df,
@@ -57,12 +58,12 @@ def train_xgb_and_save(all_trades_df,
     mae = mean_absolute_error(y_test, preds)
     r2 = r2_score(y_test, preds)
 
-    print("==== XGB REG RESULTS (test split = remaining rows) ====")
+    print("========== XGB REG RESULTS ==========")
     print(f"Train rows: {train_rows}")
     print(f"Test rows:  {len(X) - train_rows}")
-    print(f"RMSE: {rmse:.6f}")
-    print(f"MAE:  {mae:.6f}")
-    print(f"R2:   {r2:.6f}")
+    print(f"Prediction Error RMSE: {rmse:.6f}")
+    print(f"Average Prediction Error MAE: {mae:.6f}")
+    print(f"Model Explained Variance (R²): {r2:.6f}")
 
     # save model
     model.save_model(model_path)
@@ -72,10 +73,17 @@ def train_xgb_and_save(all_trades_df,
     print(f"Saved scaler in {scaler_path}")
 
     # save prediction and meta data
-    out = test_meta.copy()
-    out["pred_target"] = preds
-    out["true_target"] = y_test
-    out.to_csv(preds_path, index=False)
+    prediction_df = test_meta.copy()
+    prediction_df["pred_target"] = preds
+    prediction_df["true_target"] = y_test
+    prediction_df.to_csv(preds_path, index=False)
     print(f"Saved predictions to {preds_path}")
+    print("\nPre Train data Metrics")
+    perf_matrix_generation(prediction_df, "pre_train_")
+    
+    print("\nPost Train data Metrics")
+    filtered = prediction_df[prediction_df["pred_target"] > 0]
+    perf_matrix_generation(filtered, "post_train_")
+    print("\n")
 
-    return model, scaler, out
+    return model, scaler, prediction_df
