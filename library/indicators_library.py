@@ -2,6 +2,7 @@ from ta.trend import SMAIndicator, MACD, ADXIndicator
 from ta.momentum import RSIIndicator
 from ta.volatility import AverageTrueRange, BollingerBands
 import numpy as np
+import talib
 
 # function that adds all the neccessary features for the backtester and ml mdoels
 def add_trading_indecators(ohlc_df):
@@ -55,6 +56,69 @@ def add_trading_indecators(ohlc_df):
     ohlc_df["adx_14"] = adx.adx()
     ohlc_df["di_plus_14"] = adx.adx_pos()
     ohlc_df["di_minus_14"] = adx.adx_neg()
+
+    # money flow index 
+    ohlc_df["mfi_14"] = talib.MFI(
+        ohlc_df["high"],
+        ohlc_df["low"],
+        ohlc_df["close"],
+        ohlc_df["volume"],
+        timeperiod=14
+    )
+    # balance volume
+    ohlc_df["obv"] = talib.OBV(
+        ohlc_df["close"],
+        ohlc_df["volume"]
+    )
+    # chaikin money flow
+    mf_multiplier = ( (ohlc_df["close"] - ohlc_df["low"]) - (ohlc_df["high"] - ohlc_df["close"])) / (ohlc_df["high"] - ohlc_df["low"])
+
+    mf_volume = mf_multiplier * ohlc_df["volume"]
+
+    ohlc_df["cmf_20"] = ( mf_volume.rolling(20).sum() / ohlc_df["volume"].rolling(20).sum())
+
+    # accumulation distribution
+    ohlc_df["ad_line"] = talib.AD(
+        ohlc_df["high"],
+        ohlc_df["low"],
+        ohlc_df["close"],
+        ohlc_df["volume"]
+    )
+    # commodity channel index
+    ohlc_df["cci_20"] = talib.CCI(
+        ohlc_df["high"],
+        ohlc_df["low"],
+        ohlc_df["close"],
+        timeperiod=20
+    )
+    # williams %r
+    ohlc_df["willr_14"] = talib.WILLR(
+        ohlc_df["high"],
+        ohlc_df["low"],
+        ohlc_df["close"],
+        timeperiod=14
+    )
+    # stochastic oscillator
+    slowk, slowd = talib.STOCH(
+        ohlc_df["high"],
+        ohlc_df["low"],
+        ohlc_df["close"]
+    )
+
+    ohlc_df["stoch_k"] = slowk
+    ohlc_df["stoch_d"] = slowd
+
+    # ultimate oscillator
+    ohlc_df["ultosc"] = talib.ULTOSC(
+        ohlc_df["high"],
+        ohlc_df["low"],
+        ohlc_df["close"]
+    )
+
+    # hilber transform dominant cycle period
+    ohlc_df["ht_dcperiod"] = talib.HT_DCPERIOD(
+        ohlc_df["close"]
+    )
 
     # drops NANs
     ohlc_df = ohlc_df.dropna().reset_index(drop=True)

@@ -97,9 +97,18 @@ def run_feature_engineering_only():
     y_reg.to_frame("target").to_parquet(f"output/ml_data/{base_name}_target.parquet")
 
 def run_feature_ml_training_and_test():
+    ml_model = input("Choose Model to train\n1) Xgboost\n2) LightGBM\n3) Random Forest\n: ")
+    
+    if ml_model == "1":
+        ml_model = "xgboost"
+    elif ml_model == "2":
+        ml_model = "lightgbm"
+    elif ml_model == "3":
+        ml_model = "random_forest"
     file_name = input("Enter trades CSV file name:\n:")
+    base_name = input("Enter base name:\n:")
     all_trades_df = pd.read_csv(f"{output_trade_path}/{file_name}")
-    model, scaler, out = train_xgb_and_save(all_trades_df)
+    model, scaler, out = train_xgb_and_save(all_trades_df, ml_model = ml_model, file_name= file_name, base_name=base_name)
 
 def run_backtest_only():
     trade_direction = input("Please enter the trade direction:\nlong / short / both\n:")
@@ -151,9 +160,9 @@ def run_backtest_metrics_features():
     # concatt the different df in the list into one df
     all_trades_df = pd.concat(all_trades_list, ignore_index=True) 
     # save the df
-    all_trades_df.to_csv(f"{output_trade_path}/{base_name}_all_trades.csv", index=False)
+    all_trades_df.to_csv(f"{output_trade_path}/{base_name}_v2.csv", index=False)
     perf_matrix_generation(all_trades_df, base_name, output_metrics_path)
-    dropped_columns, y_reg, scaler, X_scaled = feature_engineering_nd_data_cleaning(all_trades_df)
+    dropped_columns, y_reg, X_scaled = feature_engineering_nd_data_cleaning(all_trades_df)
 
 
 if __name__ == "__main__":

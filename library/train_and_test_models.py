@@ -1,6 +1,9 @@
 import numpy as np
 import pandas as pd
 import joblib
+import shap
+import matplotlib.pyplot as plt
+
 from xgboost import XGBRegressor
 from sklearn.metrics import mean_squared_error, mean_absolute_error, r2_score
 from sklearn.preprocessing import StandardScaler
@@ -9,13 +12,16 @@ from library.feature_engineering import feature_engineering_nd_data_cleaning
 from library.generate_metrics import perf_matrix_generation 
 
 
-def train_xgb_and_save(all_trades_df,
+def train_xgb_and_save(all_trades_df,ml_model='xgbooost',file_name = 'long.csv',base_name = '',
                        train_rows=17500,
-                       model_path="output/ml_models/xgb_regressor.json",
+                       model_path="output/ml_models/xgb_regressr.json",
                        scaler_path="output/scalers/scaler.joblib",
                        preds_path="output/predictions/predictions.csv",
                        dropped_col_df = None, y = None, scaler = None, X_scaled = None
                        ):
+    model_path=f"output/ml_models/{base_name}{ml_model}_{file_name}.json"
+    scaler_path=f"output/scalers/{base_name}{ml_model}_{file_name}_scaler.joblib"
+    preds_path=f"output/predictions/{base_name}{ml_model}_{file_name}_predictions.csv"
     # if no data pull new data using the trade df
     if dropped_col_df is None: 
         # engineer and filter
@@ -85,5 +91,42 @@ def train_xgb_and_save(all_trades_df,
     filtered = prediction_df[prediction_df["pred_target"] > 0]
     perf_matrix_generation(filtered, "post_train_")
     print("\n")
+
+    gain_correct = ((preds > 0) & (y_test > 0)).sum()
+    loss_correct = ((preds < 0) & (y_test < 0)).sum()
+
+    print("Correct gain predictions:", gain_correct)
+    print("Correct loss predictions:", loss_correct)
+
+    pred_sign = np.sign(preds)
+    true_sign = np.sign(y_test)
+
+    sign_accuracy = (pred_sign == true_sign).mean()
+
+    print("Sign accuracy:", sign_accuracy)
+
+    print("Saving feature importance")
+
+    importance = model.feature_importances_
+
+    feature_imporance = pd.DataFrame({
+        "feature": X.columns,
+        "importance": importance
+    }).sort_values("importance", ascending=False)
+
+    feature_imporance.to_csv(f"output/analysis/{base_name}{ml_model}_{file_name}_feature_importance.csv", index=False)
+
+    print("Saving  Shap analysis ")
+
+    explainer = shap.TreeExplainer(model)
+
+    shap_values = explainer.shap_values(X_test)
+
+    shap.summary_plot(shap_values, pd.DataFrame(X_test, columns=X.columns), show=False)
+
+    plt.savefig(f"output/analysis/{base_name}{ml_model}_{file_name}_shap_summary.png")
+    plt.close()
+
+    print("Saved SHAP summary plot")
 
     return model, scaler, prediction_df
