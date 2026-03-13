@@ -7,13 +7,12 @@ import talib
 # function that adds all the neccessary features for the backtester and ml mdoels
 def add_trading_indecators(ohlc_df):
     # adding the sma bands 
-    fast,mid, slow = 20, 50, 200
+    fast,mid = 20, 50
     ohlc_df[f"sma_{fast}"] = SMAIndicator(close=ohlc_df["close"], window=fast).sma_indicator()
     ohlc_df[f"sma_{mid}"] = SMAIndicator(close=ohlc_df["close"], window=mid).sma_indicator()
-    ohlc_df[f"sma_{slow}"] = SMAIndicator(close=ohlc_df["close"], window=slow).sma_indicator()
 
     # calculating the difference in the bands
-    ohlc_df["sma_diff"] = ohlc_df[f"sma_{fast}"] - ohlc_df[f"sma_{slow}"]
+    ohlc_df["sma_diff"] = ohlc_df[f"sma_{fast}"] - ohlc_df[f"sma_{mid}"]
     # get the previous sma difference
     prev_diff = ohlc_df["sma_diff"].shift(1)
     # check if the current difference is the opposite of the previous difference  (signal a crossover)
@@ -70,12 +69,6 @@ def add_trading_indecators(ohlc_df):
         ohlc_df["close"],
         ohlc_df["volume"]
     )
-    # chaikin money flow
-    mf_multiplier = ( (ohlc_df["close"] - ohlc_df["low"]) - (ohlc_df["high"] - ohlc_df["close"])) / (ohlc_df["high"] - ohlc_df["low"])
-
-    mf_volume = mf_multiplier * ohlc_df["volume"]
-
-    ohlc_df["cmf_20"] = ( mf_volume.rolling(20).sum() / ohlc_df["volume"].rolling(20).sum())
 
     # accumulation distribution
     ohlc_df["ad_line"] = talib.AD(
@@ -119,7 +112,7 @@ def add_trading_indecators(ohlc_df):
     ohlc_df["ht_dcperiod"] = talib.HT_DCPERIOD(
         ohlc_df["close"]
     )
-
+    # ohlc_df.to_csv('ohlcchec.csv' , index = False)
     # drops NANs
     ohlc_df = ohlc_df.dropna().reset_index(drop=True)
 

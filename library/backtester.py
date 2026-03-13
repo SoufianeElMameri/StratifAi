@@ -151,11 +151,14 @@ def backtest_cross_signal(ticker, ohlc_df, trade_direction):
                 position_direction = 'long'
 
                 entering_position = True
-
+                # save full feature row at entry
+                entry_row_snapshot = current_row 
             if current_row["cross_signal"] == -1 and trade_direction in ["short", "both"]:
                 position_direction = 'short'
 
                 entering_position = True
+                # save full feature row at entry
+                entry_row_snapshot = current_row 
 
             continue
         if entering_position:
@@ -166,8 +169,8 @@ def backtest_cross_signal(ticker, ohlc_df, trade_direction):
                 entering_position = False
 
                 position_quantity = cash_per_trade / entry_price
-                 # save full feature row at entry
-                entry_row_snapshot = current_row 
+
+                continue 
 
             if position_direction == 'short':
                 entry_price = bar_open
@@ -175,8 +178,8 @@ def backtest_cross_signal(ticker, ohlc_df, trade_direction):
                 entering_position = False
 
                 position_quantity = cash_per_trade / entry_price
-                 # save full feature row at entry
-                entry_row_snapshot = current_row 
+
+                continue
             
         #=========================================================================== EXIT CHECK
 

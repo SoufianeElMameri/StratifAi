@@ -6,6 +6,8 @@ import matplotlib.pyplot as plt
 
 from xgboost import XGBRegressor
 from sklearn.metrics import mean_squared_error, mean_absolute_error, r2_score
+from xgboost import XGBClassifier
+from sklearn.metrics import accuracy_score, precision_score, recall_score, f1_score, confusion_matrix
 from sklearn.preprocessing import StandardScaler
 
 from library.feature_engineering import feature_engineering_nd_data_cleaning 
@@ -13,12 +15,13 @@ from library.generate_metrics import perf_matrix_generation
 
 
 def train_xgb_and_save(all_trades_df,ml_model='xgbooost',file_name = 'long.csv',base_name = '',
-                       train_rows=17500,
+                       train_split=0.8,
                        model_path="output/ml_models/xgb_regressr.json",
                        scaler_path="output/scalers/scaler.joblib",
                        preds_path="output/predictions/predictions.csv",
-                       dropped_col_df = None, y = None, scaler = None, X_scaled = None
+                       dropped_col_df = None, y = None, scaler = None, X = None
                        ):
+    
     model_path=f"output/ml_models/{base_name}{ml_model}_{file_name}.json"
     scaler_path=f"output/scalers/{base_name}{ml_model}_{file_name}_scaler.joblib"
     preds_path=f"output/predictions/{base_name}{ml_model}_{file_name}_predictions.csv"
@@ -26,6 +29,7 @@ def train_xgb_and_save(all_trades_df,ml_model='xgbooost',file_name = 'long.csv',
     if dropped_col_df is None: 
         # engineer and filter
         dropped_col_df, y, X = feature_engineering_nd_data_cleaning(all_trades_df)
+    train_rows = int(len(X) * train_split)
     # save train and test data 
     X_train = X.iloc[:train_rows].values
     X_test  = X.iloc[train_rows:].values
@@ -130,3 +134,4 @@ def train_xgb_and_save(all_trades_df,ml_model='xgbooost',file_name = 'long.csv',
     print("Saved SHAP summary plot")
 
     return model, scaler, prediction_df
+

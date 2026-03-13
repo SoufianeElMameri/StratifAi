@@ -133,7 +133,7 @@ def run_backtest_only():
     # concatt the different df in the list into one df
     all_trades_df = pd.concat(all_trades_list, ignore_index=True) 
     # save the df
-    all_trades_df.to_csv(f"{output_trade_path}/{base_name}_all_trades.csv", index=False)
+    all_trades_df.to_csv(f"{output_trade_path}/{base_name}{trade_direction}.csv", index=False)
     perf_matrix_generation(all_trades_df, base_name, output_metrics_path)
 
 

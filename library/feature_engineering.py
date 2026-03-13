@@ -12,7 +12,6 @@ def feature_engineering_nd_data_cleaning(all_trades_df):
     # normalize sma which are price based to distances
     all_trades_df["dist_sma_20"]  = (all_trades_df["close"] - all_trades_df["sma_20"]) / all_trades_df["close"]
     all_trades_df["dist_sma_50"]  = (all_trades_df["close"] - all_trades_df["sma_50"]) / all_trades_df["close"]
-    all_trades_df["dist_sma_200"] = (all_trades_df["close"] - all_trades_df["sma_200"]) / all_trades_df["close"]
 
     # scaling the macd histogram
     all_trades_df["macd_hist_pct"] = all_trades_df["macd_hist"] / all_trades_df["close"]
@@ -27,14 +26,16 @@ def feature_engineering_nd_data_cleaning(all_trades_df):
     
     
     feature_cols = [
-        "sma_diff",
-        "dist_sma_20", "dist_sma_50", "dist_sma_200",
+        "sma_20", "sma_50", "sma_diff",
         "rsi_14",
-        "macd", "macd_signal", "macd_hist", "macd_hist_pct",
+        "macd", "macd_signal", "macd_hist",
         "atr_14", "atr_price_volatility",
         "bb_mid_20", "bb_upper_20", "bb_lower_20",
         "bb_price_volatility", "bb_pctb_20",
         "adx_14", "di_plus_14", "di_minus_14",
+        "mfi_14", "obv", "ad_line", "cci_20",
+        "willr_14", "stoch_k", "stoch_d",
+        "ultosc", "ht_dcperiod",
     ]
 
 
