@@ -18,11 +18,11 @@ def perf_matrix_generation(all_trades_df, test_name='default', output_metrics_pa
 
 
     # printing results
-    print("\n============================ METRICS ============================")
-    print("Total trades:         ", total_trades)
-    print("Win rate (%):         ", win_rate)
-    print("total_pnl:            ", total_pnl)
-    print("average % per trade.: ", avg_pct_per_trade)
+    # print("\n============================ METRICS ============================")
+    # print("Total trades:         ", total_trades)
+    # print("Win rate (%):         ", win_rate)
+    # print("total_pnl:            ", total_pnl)
+    # print("average % per trade.: ", avg_pct_per_trade)
 
     matrix_df = pd.DataFrame([{
         "total_trades": total_trades,
@@ -34,7 +34,7 @@ def perf_matrix_generation(all_trades_df, test_name='default', output_metrics_pa
     
     # SAVE MATRIX
     matrix_df.to_csv(f"{output_metrics_path}/{test_name}_matrix_df.csv")
-
+    return matrix_df
 if __name__ == "__main__":
     all_trades_df = pd.read_csv('output/trades/fixedmok_all_trades.csv')
     perf_matrix_generation(all_trades_df, 'v2', 'output/metrics')

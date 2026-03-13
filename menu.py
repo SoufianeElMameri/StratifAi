@@ -108,7 +108,7 @@ def run_feature_ml_training_and_test():
     file_name = input("Enter trades CSV file name:\n:")
     base_name = input("Enter base name:\n:")
     all_trades_df = pd.read_csv(f"{output_trade_path}/{file_name}")
-    model, scaler, out = train_xgb_and_save(all_trades_df, ml_model = ml_model, file_name= file_name, base_name=base_name)
+    reg_model, cls_model, scaler, prediction_df = train_xgb_and_save(all_trades_df, ml_model = ml_model, file_name= file_name, base_name=base_name)
 
 def run_backtest_only():
     trade_direction = input("Please enter the trade direction:\nlong / short / both\n:")
