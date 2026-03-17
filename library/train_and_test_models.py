@@ -93,18 +93,37 @@ def get_models(ml_model):
 def save_model(model, path):
     joblib.dump(model, path)
 
+def create_reg_buckets(filtered_df):
+
+    gold_df = filtered_df[filtered_df["reg_pred_target"] >= 0.10].copy()
+    silver_df = filtered_df[(filtered_df["reg_pred_target"] >= 0.05) & (filtered_df["reg_pred_target"] < 0.10)].copy()
+    bronze_df = filtered_df[(filtered_df["reg_pred_target"] > 0) & (filtered_df["reg_pred_target"] < 0.05)].copy()
+
+    return gold_df, silver_df, bronze_df
+
+def create_cls_buckets(filtered_df):
+
+    gold_df = filtered_df[filtered_df["cls_pred_prob"] >= 0.80].copy()
+    silver_df = filtered_df[(filtered_df["cls_pred_prob"] >= 0.65) & (filtered_df["cls_pred_prob"] < 0.80)].copy()
+    bronze_df = filtered_df[(filtered_df["cls_pred_prob"] >= 0.50) & (filtered_df["cls_pred_prob"] < 0.65)].copy()
+
+    return gold_df, silver_df, bronze_df
+
+def create_combined_buckets(filtered_df):
+
+    gold_df = filtered_df[(filtered_df["reg_pred_target"] >= 0.10) & (filtered_df["cls_pred_prob"] >= 0.80)].copy()
+    silver_df = filtered_df[(filtered_df["reg_pred_target"] >= 0.05) & (filtered_df["reg_pred_target"] < 0.10) & (filtered_df["cls_pred_prob"] >= 0.65) & (filtered_df["cls_pred_prob"] < 0.80)].copy()
+    bronze_df = filtered_df[(filtered_df["reg_pred_target"] > 0) & (filtered_df["reg_pred_target"] < 0.05) & (filtered_df["cls_pred_prob"] >= 0.50) & (filtered_df["cls_pred_prob"] < 0.65)].copy()
+    
+    return gold_df, silver_df, bronze_df
 
 def save_feature_importance_and_shap(model, X_test_df, output_prefix):
-    print(f"Saving feature importance for {output_prefix}")
 
     feature_importance = pd.DataFrame({ "feature": X_test_df.columns,
         "importance": model.feature_importances_
     }).sort_values("importance", ascending=False)
 
     feature_importance.to_csv( f"output/analysis/{output_prefix}_feature_importance.csv", index=False)
-
-    print(f"Saving SHAP analysis for {output_prefix}")
-
     explainer   = shap.TreeExplainer(model)
     shap_values = explainer.shap_values(X_test_df)
 
@@ -112,18 +131,23 @@ def save_feature_importance_and_shap(model, X_test_df, output_prefix):
     plt.savefig(f"output/analysis/{output_prefix}_shap_summary.png")
     plt.close()
 
-    print(f"Saved SHAP summary plot for {output_prefix}")
 
-
-def train_xgb_and_save(all_trades_df, ml_model='xgboost', file_name='long.csv', base_name='', train_split=0.8,):
-
+def train_xgb_and_save(all_trades_df, ml_model='xgboost', file_name='long.csv', base_name='', train_split=0.8,dropped_col_df = None , X = None , y = None):
+    file_name = file_name.split('.')[0]
+    print(f'Runing {ml_model} on {file_name} trades')
     reg_model_path  = f"output/ml_models/{base_name}{ml_model}_{file_name}_regressor.joblib"
     cls_model_path  = f"output/ml_models/{base_name}{ml_model}_{file_name}_classifier.joblib"
     scaler_path     = f"output/scalers/{base_name}{ml_model}_{file_name}_scaler.joblib"
     preds_path      = f"output/predictions/{base_name}{ml_model}_{file_name}_predictions.csv"
     cls_cm_path     = f"output/analysis/{base_name}{ml_model}_{file_name}_classifier_confusion_matrix.csv"
+    
+    
+    reg_feature_path = f"output/analysis/{base_name}{ml_model}_{file_name}_regressor_feature_importance.csv"
+    cls_feature_path = f"output/analysis/{base_name}{ml_model}_{file_name}_classifier_feature_importance.csv"
+    reg_shap_path    = f"output/analysis/{base_name}{ml_model}_{file_name}_regressor_shap_summary.png"
+    cls_shap_path    = f"output/analysis/{base_name}{ml_model}_{file_name}_classifier_shap_summary.png"
 
-    dropped_col_df, y, X = feature_engineering_nd_data_cleaning(all_trades_df)
+    
 
     y_cls = (y > 0).astype(int)
 
@@ -156,9 +180,9 @@ def train_xgb_and_save(all_trades_df, ml_model='xgboost', file_name='long.csv', 
     reg_preds = reg_model.predict(X_test)
 
      # get and print metrics
-    rmse = np.sqrt(mean_squared_error(y_test, reg_preds))
-    mae  = mean_absolute_error(y_test, reg_preds)
-    r2   = r2_score(y_test, reg_preds)
+    rmse = round(np.sqrt(mean_squared_error(y_test, reg_preds)), 2)
+    mae  = round(mean_absolute_error(y_test, reg_preds), 2)
+    r2   = round(r2_score(y_test, reg_preds), 2)
 
 
 
@@ -175,8 +199,8 @@ def train_xgb_and_save(all_trades_df, ml_model='xgboost', file_name='long.csv', 
     cls_preds = cls_model.predict(X_test)
     cls_pred_prob = cls_model.predict_proba(X_test)[:, 1]
     # get and print metrics
-    precision   = precision_score(y_cls_test, cls_preds, zero_division=0)
-    recall      = recall_score(y_cls_test, cls_preds, zero_division=0)
+    precision = round(precision_score(y_cls_test, cls_preds, zero_division=0), 2)
+    recall    = round(recall_score(y_cls_test, cls_preds, zero_division=0), 2)
     cm          = confusion_matrix(y_cls_test, cls_preds)
 
 
@@ -205,25 +229,111 @@ def train_xgb_and_save(all_trades_df, ml_model='xgboost', file_name='long.csv', 
     print(f"Saved predictions to {preds_path}")
 
     # filter using both models reg + cls
-    print("\nPre Train data Metrics")
     baseline_matrix = perf_matrix_generation(prediction_df, "pre_train_")
     # REG ONLY METRICS
-    print("\nReg Post Train data Metrics")
-    filtered = prediction_df[ (prediction_df["reg_pred_target"] > 0) ]
-    reg_pred_matrix = perf_matrix_generation(filtered, f"{base_name}_reg_post_train_")
-    print("\n")
+    reg_filtered = prediction_df[ (prediction_df["reg_pred_target"] > 0) ]
+    reg_pred_matrix = perf_matrix_generation(reg_filtered, f"{base_name}_reg_post_train_")
     # CLS ONLY METRICS
-    print("\cls Post Train data Metrics")
-    filtered = prediction_df[(prediction_df["cls_pred_class"] == 1)]
-    cls_pred_matrix = perf_matrix_generation(filtered, f"{base_name}_csl_post_train_")
-    print("\n")
+    cls_filtered = prediction_df[(prediction_df["cls_pred_class"] == 1)]
+    cls_pred_matrix = perf_matrix_generation(cls_filtered, f"{base_name}_csl_post_train_")
     # CLS + REG COMBINATIONS METRICS
-    print("\ncombined filter Post Train data Metrics")
-    filtered = prediction_df[(prediction_df["reg_pred_target"] > 0) &(prediction_df["cls_pred_class"] == 1)]
-    combined_pred_matrix = perf_matrix_generation(filtered, f"{base_name}_combined_post_train_")
-    print("\n")
+    combined_filtered = prediction_df[(prediction_df["reg_pred_target"] > 0) &(prediction_df["cls_pred_class"] == 1)]
+    combined_pred_matrix = perf_matrix_generation(combined_filtered, f"{base_name}_combined_post_train_")
+    
+    reg_gold_df, reg_silver_df, reg_bronze_df = create_reg_buckets(reg_filtered)
+    cls_gold_df, cls_silver_df, cls_bronze_df = create_cls_buckets(cls_filtered)
+    combined_gold_df, combined_silver_df, combined_bronze_df = create_combined_buckets(combined_filtered)
 
+
+    reg_gold_matrix = perf_matrix_generation(reg_gold_df, f"{base_name}_reg_gold_")
+
+    reg_silver_matrix = perf_matrix_generation(reg_silver_df, f"{base_name}_reg_silver_")
+    reg_bronze_matrix = perf_matrix_generation(reg_bronze_df, f"{base_name}_reg_bronze_")
+
+    cls_gold_matrix = perf_matrix_generation(cls_gold_df, f"{base_name}_cls_gold_")
+    cls_silver_matrix = perf_matrix_generation(cls_silver_df, f"{base_name}_cls_silver_")
+    cls_bronze_matrix = perf_matrix_generation(cls_bronze_df, f"{base_name}_cls_bronze_")
+
+    combined_gold_matrix = perf_matrix_generation(combined_gold_df, f"{base_name}_combined_gold_")
+    combined_silver_matrix = perf_matrix_generation(combined_silver_df, f"{base_name}_combined_silver_")
+    combined_bronze_matrix = perf_matrix_generation(combined_bronze_df, f"{base_name}_combined_bronze_")
     # save analysis 
     save_feature_importance_and_shap(reg_model, X_test_df, f"{base_name}{ml_model}_{file_name}_regressor")
 
     save_feature_importance_and_shap( cls_model, X_test_df, f"{base_name}{ml_model}_{file_name}_classifier" )
+    
+    results = {
+        "regression_results": {
+            "metrics": {
+                "rmse": rmse,
+                "mae": mae,
+                "r2": r2,
+                "gain_correct": reg_gain_correct,
+                "loss_correct": reg_loss_correct,
+                "sign_accuracy": reg_sign_accuracy
+            },
+            "unfiltered_matrix": baseline_matrix,
+            "filtered_matrix": reg_pred_matrix,
+            "bucket_matrices": {
+                "gold": reg_gold_matrix,
+                "silver": reg_silver_matrix,
+                "bronze": reg_bronze_matrix
+            },
+            "filtered_df": reg_filtered,
+            "bucket_dfs": {
+                "gold": reg_gold_df,
+                "silver": reg_silver_df,
+                "bronze": reg_bronze_df
+            }
+        },
+
+        "classification_results": {
+            "metrics": {
+                "precision": precision,
+                "recall": recall,
+                "confusion_matrix": cm_df
+            },
+            "unfiltered_matrix": baseline_matrix,
+            "filtered_matrix": cls_pred_matrix,
+            "bucket_matrices": {
+                "gold": cls_gold_matrix,
+                "silver": cls_silver_matrix,
+                "bronze": cls_bronze_matrix
+            },
+            "filtered_df": cls_filtered,
+            "bucket_dfs": {
+                "gold": cls_gold_df,
+                "silver": cls_silver_df,
+                "bronze": cls_bronze_df
+            }
+        },
+
+        "combined_results": {
+            "unfiltered_matrix": baseline_matrix,
+            "filtered_matrix": combined_pred_matrix,
+            "bucket_matrices": {
+                "gold": combined_gold_matrix,
+                "silver": combined_silver_matrix,
+                "bronze": combined_bronze_matrix
+            },
+            "filtered_df": combined_filtered,
+            "bucket_dfs": {
+                "gold": combined_gold_df,
+                "silver": combined_silver_df,
+                "bronze": combined_bronze_df
+            }
+        },
+
+        "prediction_df": prediction_df,
+
+        "saved_paths": {
+            "predictions": preds_path,
+            "classifier_confusion_matrix": cls_cm_path,
+            "reg_feature_importance": reg_feature_path,
+            "cls_feature_importance": cls_feature_path,
+            "reg_shap_summary": reg_shap_path,
+            "cls_shap_summary": cls_shap_path
+        }
+    }
+
+    return reg_model, cls_model, scaler, prediction_df, results

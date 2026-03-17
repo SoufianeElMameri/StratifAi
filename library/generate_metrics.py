@@ -9,12 +9,12 @@ def perf_matrix_generation(all_trades_df, test_name='default', output_metrics_pa
     total_trades = len(all_trades_df)
     # calculate the win rate 
     wins = (all_trades_df["net_pnl"] > 0).sum()
-    win_rate = (wins / total_trades) * 100
+    win_rate = round((wins / total_trades) * 100, 1)
 
     #  calculate the percantage return 
     all_trades_df["ret"] = all_trades_df["net_pnl"] / all_trades_df["cash_per_trade"]
-    total_pnl = all_trades_df["net_pnl"].sum()
-    avg_pct_per_trade = all_trades_df["ret"].mean()      
+    total_pnl = round(all_trades_df["net_pnl"].sum(), 1)
+    avg_pct_per_trade = round(all_trades_df["ret"].mean(), 3)    
 
 
     # printing results
