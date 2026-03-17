@@ -56,7 +56,8 @@ def get_models(ml_model):
             reg_alpha        = 0.0,
             reg_lambda       = 1.0,
             random_state     = 42,
-            n_jobs           = -1
+            n_jobs           = -1,
+            verbosity        = -1
         )
 
         cls_model = LGBMClassifier(
@@ -69,7 +70,8 @@ def get_models(ml_model):
             reg_lambda       = 1.0,
             objective        = "binary",
             random_state     = 42,
-            n_jobs           = -1
+            n_jobs           = -1,
+            verbosity        = -1
         )
 
     elif ml_model == "randomforest":
@@ -77,14 +79,16 @@ def get_models(ml_model):
             n_estimators    = 500,
             max_depth       = 6,
             random_state    = 42,
-            n_jobs          = -1
+            n_jobs          = -1,
+            verbose         = 0
         )
 
         cls_model = RandomForestClassifier(
             n_estimators    = 500,
             max_depth       = 6,
             random_state    = 42,
-            n_jobs          = -1
+            n_jobs          = -1,
+            verbose         = 0
         )
 
     return reg_model, cls_model
