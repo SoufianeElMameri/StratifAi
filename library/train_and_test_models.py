@@ -14,86 +14,6 @@ from sklearn.preprocessing import StandardScaler
 from library.feature_engineering import feature_engineering_nd_data_cleaning
 from library.generate_metrics import perf_matrix_generation
 
-
-
-def get_models(ml_model):
-
-    if ml_model == "xgboost":
-        reg_model = XGBRegressor(
-            n_estimators     = 800,
-            max_depth        = 6,
-            learning_rate    = 0.05,
-            subsample        = 0.8,
-            colsample_bytree = 0.8,
-            reg_alpha        = 0.0,
-            reg_lambda       = 1.0,
-            objective        = "reg:squarederror",
-            random_state     = 42,
-            n_jobs           = -1
-        )
-
-        cls_model = XGBClassifier(
-            n_estimators     = 800,
-            max_depth        = 6,
-            learning_rate    = 0.05,
-            subsample        = 0.8,
-            colsample_bytree = 0.8,
-            reg_alpha        = 0.0,
-            reg_lambda       = 1.0,
-            objective        = "binary:logistic",
-            eval_metric      = "logloss",
-            random_state     = 42,
-            n_jobs           = -1
-        )
-
-    elif ml_model == "lightgbm":
-        reg_model = LGBMRegressor(
-            n_estimators     = 800,
-            max_depth        = 6,
-            learning_rate    = 0.05,
-            subsample        = 0.8,
-            colsample_bytree = 0.8,
-            reg_alpha        = 0.0,
-            reg_lambda       = 1.0,
-            random_state     = 42,
-            n_jobs           = -1,
-            verbosity        = -1
-        )
-
-        cls_model = LGBMClassifier(
-            n_estimators     = 800,
-            max_depth        = 6,
-            learning_rate    = 0.05,
-            subsample        = 0.8,
-            colsample_bytree = 0.8,
-            reg_alpha        = 0.0,
-            reg_lambda       = 1.0,
-            objective        = "binary",
-            random_state     = 42,
-            n_jobs           = -1,
-            verbosity        = -1
-        )
-
-    elif ml_model == "randomforest":
-        reg_model = RandomForestRegressor(
-            n_estimators    = 500,
-            max_depth       = 6,
-            random_state    = 42,
-            n_jobs          = -1,
-            verbose         = 0
-        )
-
-        cls_model = RandomForestClassifier(
-            n_estimators    = 500,
-            max_depth       = 6,
-            random_state    = 42,
-            n_jobs          = -1,
-            verbose         = 0
-        )
-
-    return reg_model, cls_model
-
-
 def save_model(model, path):
     joblib.dump(model, path)
 
@@ -121,22 +41,16 @@ def create_combined_buckets(filtered_df):
     
     return gold_df, silver_df, bronze_df
 
-def save_feature_importance_and_shap(model, X_test_df, output_prefix):
+def save_feature_importance(model, X_test_df, output_prefix):
 
     feature_importance = pd.DataFrame({ "feature": X_test_df.columns,
         "importance": model.feature_importances_
     }).sort_values("importance", ascending=False)
 
     feature_importance.to_csv( f"output/analysis/{output_prefix}_feature_importance.csv", index=False)
-    explainer   = shap.TreeExplainer(model)
-    shap_values = explainer.shap_values(X_test_df)
-
-    shap.summary_plot(shap_values, X_test_df, show=False)
-    plt.savefig(f"output/analysis/{output_prefix}_shap_summary.png")
-    plt.close()
 
 
-def train_xgb_and_save(all_trades_df, ml_model='xgboost', file_name='long.csv', base_name='', train_split=0.8,dropped_col_df = None , X = None , y = None):
+def train_xgb_and_save(all_trades_df, reg_model, cls_model, ml_model='xgboost', classifier_flag = True, file_name='long.csv', base_name='', train_split=0.8,dropped_col_df = None , X = None , y = None):
     file_name = file_name.split('.')[0]
     print(f'Runing {ml_model} on {file_name} trades')
     reg_model_path  = f"output/ml_models/{base_name}{ml_model}_{file_name}_regressor.joblib"
@@ -174,8 +88,6 @@ def train_xgb_and_save(all_trades_df, ml_model='xgboost', file_name='long.csv', 
     X_test  = scaler.transform(X_test)
 
     X_test_df = pd.DataFrame(X_test, columns=X.columns)
-
-    reg_model, cls_model = get_models(ml_model)
 
     # ================================================== REG
     # train 
@@ -262,9 +174,9 @@ def train_xgb_and_save(all_trades_df, ml_model='xgboost', file_name='long.csv', 
     combined_silver_matrix = perf_matrix_generation(combined_silver_df, f"{base_name}_combined_silver_")
     combined_bronze_matrix = perf_matrix_generation(combined_bronze_df, f"{base_name}_combined_bronze_")
     # save analysis 
-    save_feature_importance_and_shap(reg_model, X_test_df, f"{base_name}{ml_model}_{file_name}_regressor")
+    save_feature_importance(reg_model, X_test_df, f"{base_name}{ml_model}_{file_name}_regressor")
 
-    save_feature_importance_and_shap( cls_model, X_test_df, f"{base_name}{ml_model}_{file_name}_classifier" )
+    save_feature_importance( cls_model, X_test_df, f"{base_name}{ml_model}_{file_name}_classifier" )
     
     results = {
         "regression_results": {

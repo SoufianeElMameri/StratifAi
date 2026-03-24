@@ -6,3 +6,4 @@ library/__pycache__/feature_engineering.cpython-314.pyc
 *.docx
 *.jpg
 *.png
+*.joblib
