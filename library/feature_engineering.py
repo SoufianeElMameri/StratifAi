@@ -16,7 +16,7 @@ def feature_engineering_nd_data_cleaning(all_trades_df):
     # scaling the macd histogram
     all_trades_df["macd_hist_pct"] = all_trades_df["macd_hist"] / all_trades_df["close"]
 
-    # columns to drop
+    # columns to drop to avoid data snooping and errors
     drop_cols = [
         "date","ticker", "net_pnl", "exit_price", "quantity",
         "cash_per_trade", "entry_price", "target"
