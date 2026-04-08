@@ -13,6 +13,8 @@ from sklearn.preprocessing import StandardScaler
 
 from library.feature_engineering import feature_engineering_nd_data_cleaning
 from library.generate_metrics import perf_matrix_generation
+import warnings
+warnings.filterwarnings("ignore")
 
 def save_model(model, path):
     joblib.dump(model, path)
