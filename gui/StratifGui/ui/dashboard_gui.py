@@ -15,6 +15,7 @@ class DashboardGUI:
 
         self.selected_file_path = None
         self.selected_file_label = None
+        self.file_message_label = None
 
         self.build_screen()
 
@@ -110,7 +111,7 @@ class DashboardGUI:
         # label to hold the selected file name
         self.selected_file_label = components.create_label(
             section_frame,
-            "No file selected",
+            "Select a file",
             font_key="small",
             fg_key="text_secondary"
         )
@@ -124,17 +125,27 @@ class DashboardGUI:
             bg_key="button_secondary"
         )
         browse_button.pack(fill=tk.X)
+
+        self.file_message_label = components.create_label(
+            section_frame,
+            "",
+            font_key="small",
+            fg_key="error"
+        )
+        self.file_message_label.pack(anchor="w", pady=(0, 10))
     
      # handle file selection from handler
     def handle_file_selection(self):
-        file_path, file_name = select_file()
-        print(file_path, file_name)
-        # if no file selected stop here
+        file_path, file_name, message = select_file()
+
+        # if selection failed show message
         if not file_path:
+            self.file_message_label.config(text=message)
             return
 
         self.selected_file_path = file_path
         self.selected_file_label.config(text=file_name)
+        self.file_message_label.config(text="")
 
     # function that creates the model selection section
     def create_model_selection_section(self, master):
