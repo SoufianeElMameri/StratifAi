@@ -3,6 +3,7 @@ from tkinter import ttk
 
 from ui.theme import COLORS, SPACING
 import ui.components as components
+from utils.file_handler import select_file
 
 
 class DashboardGUI:
@@ -11,6 +12,9 @@ class DashboardGUI:
         self.main_frame = None
         self.trade_history_navigation = trade_history_navigation
         self.logout_action = logout_action
+
+        self.selected_file_path = None
+        self.selected_file_label = None
 
         self.build_screen()
 
@@ -104,22 +108,34 @@ class DashboardGUI:
         )
         section_title.pack(anchor="w", pady=(0, 10))
         # label to hold the selected file name
-        selected_file_label = components.create_label(
+        self.selected_file_label = components.create_label(
             section_frame,
             "No file selected",
             font_key="small",
             fg_key="text_secondary"
         )
-        selected_file_label.pack(anchor="w", pady=(0, 10))
+        self.selected_file_label.pack(anchor="w", pady=(0, 10))
         # button to start the file selection
         browse_button = components.create_button(
             section_frame,
             "Browse Files",
             width=18,
+            command=self.handle_file_selection,
             bg_key="button_secondary"
         )
         browse_button.pack(fill=tk.X)
     
+     # handle file selection from handler
+    def handle_file_selection(self):
+        file_path, file_name = select_file()
+        print(file_path, file_name)
+        # if no file selected stop here
+        if not file_path:
+            return
+
+        self.selected_file_path = file_path
+        self.selected_file_label.config(text=file_name)
+
     # function that creates the model selection section
     def create_model_selection_section(self, master):
         section_frame = tk.Frame(master, bg=COLORS["bg_secondary"])
