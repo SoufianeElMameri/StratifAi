@@ -3,7 +3,7 @@ from ui.theme import COLORS, FONTS
 
 
 # function that creates a reusable label
-def create_label(master, text, font_key="body", fg_key="text_primary", bg_key="bg_primary"):
+def create_label(master, text, font_key="body", fg_key="text_primary", bg_key="bg_secondary"):
     label = tk.Label(
         master,
         text=text,
