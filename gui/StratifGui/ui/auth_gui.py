@@ -6,7 +6,7 @@ import ui.auth_components as auth_components
 
 class AuthGUI:
 
-    def __init__(self, root):
+    def __init__(self, root, on_submit):
         self.root = root
         self.auth_mode = "login"
 
@@ -15,6 +15,8 @@ class AuthGUI:
         self.password_entry = None
         self.confirm_password_entry = None
         self.message_label = None
+
+        self.on_submit = on_submit
 
         self.build_screen()
 
@@ -56,7 +58,8 @@ class AuthGUI:
         submit_text = "Sign Up" if self.auth_mode == "signup" else "Log In"
         submit_button = components.create_button(
             self.main_frame,
-            submit_text
+            submit_text,
+            command=self.on_submit
         )
         submit_button.pack(fill="x", pady=(0, SPACING["md"]))
 

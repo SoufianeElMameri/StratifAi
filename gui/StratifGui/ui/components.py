@@ -30,20 +30,22 @@ def create_entry(master, width=30, show=None):
 
 
 # function that creates a reusable main button
-def create_button(master, text, command=None, bg_key="button_gold", fg_key="bg_primary"):
+def create_button(master, text, width=None, command=None, bg_key="button_gold", fg_key="bg_primary"):
     button = tk.Button(
         master,
         text=text,
         command=command,
+        width=width,
         font=FONTS["button"],
         bg=COLORS[bg_key],
         fg=COLORS[fg_key],
         activebackground=COLORS[bg_key],
         activeforeground=COLORS[fg_key],
-        relief="flat",
-        borderwidth=0,
+        relief="groove",
+        borderwidth=1,
         pady=10,
-        cursor="hand2"
+        cursor="hand2",
+        highlightthickness=0
     )
     return button
 

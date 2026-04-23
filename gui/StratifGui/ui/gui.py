@@ -1,9 +1,9 @@
 # ui/gui.py
 
 import tkinter as tk
-from ui.theme import WINDOW_TITLE, WINDOW_AUTH_SIZE, WINDOW_RESIZABLE_X, WINDOW_RESIZABLE_Y, COLORS
+from ui.theme import WINDOW_TITLE, WINDOW_AUTH_SIZE, WINDOW_RESIZABLE_X, WINDOW_RESIZABLE_Y,WINDOW_DASHBOARD_SIZE, COLORS
 from ui.auth_gui import AuthGUI
-
+from ui.dashboard_gui import DashboardGUI
 
 class StratifAIGUI:
 
@@ -30,4 +30,10 @@ class StratifAIGUI:
     def show_auth_screen(self):
         self.clear_screen()
         self.current_screen = "auth"
-        self.auth_screen = AuthGUI(self.root)
+        self.auth_screen = AuthGUI(self.root, self.show_dashboard_screen)
+
+    def show_dashboard_screen(self):
+        self.clear_screen()
+        self.current_screen = "dashboard"
+        self.root.geometry(WINDOW_DASHBOARD_SIZE)
+        self.dashboard_screen = DashboardGUI(self.root)
