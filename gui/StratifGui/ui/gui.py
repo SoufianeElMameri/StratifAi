@@ -4,6 +4,7 @@ import tkinter as tk
 from ui.theme import WINDOW_TITLE, WINDOW_AUTH_SIZE, WINDOW_RESIZABLE_X, WINDOW_RESIZABLE_Y,WINDOW_DASHBOARD_SIZE, COLORS
 from ui.auth_gui import AuthGUI
 from ui.dashboard_gui import DashboardGUI
+from ui.history_gui import HistoryGUI
 
 class StratifAIGUI:
 
@@ -36,4 +37,10 @@ class StratifAIGUI:
         self.clear_screen()
         self.current_screen = "dashboard"
         self.root.geometry(WINDOW_DASHBOARD_SIZE)
-        self.dashboard_screen = DashboardGUI(self.root)
+        self.dashboard_screen = DashboardGUI(self.root, self.show_history_screen)
+    
+    def show_history_screen(self):
+        self.clear_screen()
+        self.current_screen = "history"
+        self.root.geometry(WINDOW_DASHBOARD_SIZE)
+        self.history_screen = HistoryGUI(self.root, self.show_dashboard_screen)
