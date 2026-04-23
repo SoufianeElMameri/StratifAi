@@ -43,7 +43,7 @@ def create_button(master, text, width=None, command=None, bg_key="button_gold", 
         activeforeground=COLORS[fg_key],
         relief="groove",
         borderwidth=1,
-        pady=10,
+        pady=5,
         cursor="hand2",
         highlightthickness=0
     )

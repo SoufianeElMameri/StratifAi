@@ -19,8 +19,8 @@ class DashboardGUI:
 
     # function that creates the top navigation bar
     def create_navbar(self):
-        navbar = tk.Frame(self.main_frame, bg=COLORS["bg_secondary"])
-        navbar.pack(fill=tk.X, pady=(20, 10))
+        navbar = tk.Frame(self.main_frame, bg=COLORS["bg_secondary"], pady=12)
+        navbar.pack(fill=tk.X)
 
         left_side = tk.Frame(navbar, bg=COLORS["bg_secondary"])
         left_side.pack(side=tk.LEFT)
@@ -29,14 +29,15 @@ class DashboardGUI:
             left_side,
             "Signed in as: user@example.com",
             font_key="body",
-            fg_key="text_primary"
+            fg_key="text_primary",
+            bg_key="bg_secondary"
         )
         user_label.pack(side=tk.LEFT)
 
         history_button = components.create_button(
             left_side,  
             "History",
-            width=16,
+            width=12,
             bg_key="button_primary"
         )
         history_button.pack(side=tk.LEFT, padx=(20, 0))
@@ -44,7 +45,7 @@ class DashboardGUI:
         logout_button = components.create_button(
             navbar,
             "Logout",
-            width=16,
+            width=12,
             bg_key="button_red"
         )
         logout_button.pack(side=tk.RIGHT)
