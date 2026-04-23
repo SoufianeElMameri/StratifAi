@@ -6,10 +6,11 @@ import ui.components as components
 
 
 class DashboardGUI:
-    def __init__(self, root, trade_history_navigation = NotImplemented):
+    def __init__(self, root, trade_history_navigation = NotImplemented, logout_action = None):
         self.root = root
         self.main_frame = None
         self.trade_history_navigation = trade_history_navigation
+        self.logout_action = logout_action
 
         self.build_screen()
 
@@ -52,7 +53,8 @@ class DashboardGUI:
             navbar,
             "Logout",
             width=12,
-            bg_key="button_red"
+            bg_key="button_red",
+            command=self.logout_action
         )
         logout_button.pack(side=tk.RIGHT)
 

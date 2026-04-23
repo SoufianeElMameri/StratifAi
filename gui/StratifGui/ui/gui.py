@@ -11,6 +11,9 @@ class StratifAIGUI:
     def __init__(self, root):
         self.root = root
         self.current_screen = None
+        self.current_user = None
+        self.id_token = None
+        self.refresh_token = None
 
         self.setup_window()
         self.show_auth_screen()
@@ -18,7 +21,6 @@ class StratifAIGUI:
     # apply the main window settings
     def setup_window(self):
         self.root.title(WINDOW_TITLE)
-        self.root.geometry(WINDOW_AUTH_SIZE)
         self.root.resizable(WINDOW_RESIZABLE_X, WINDOW_RESIZABLE_Y)
         self.root.configure(bg=COLORS["bg_primary"])
 
@@ -30,17 +32,31 @@ class StratifAIGUI:
     # loads the auth screen
     def show_auth_screen(self):
         self.clear_screen()
-        self.current_screen = "auth"
+        self.current_screen = "auth"  
+        self.root.geometry(WINDOW_AUTH_SIZE)
         self.auth_screen = AuthGUI(self.root, self.show_dashboard_screen)
 
-    def show_dashboard_screen(self):
+    def show_dashboard_screen(self, user_data=None):
         self.clear_screen()
         self.current_screen = "dashboard"
         self.root.geometry(WINDOW_DASHBOARD_SIZE)
-        self.dashboard_screen = DashboardGUI(self.root, self.show_history_screen)
+        if user_data:
+            self.current_user = user_data
+            self.id_token = user_data.get("idToken")
+            self.refresh_token = user_data.get("refreshToken")
+
+        self.dashboard_screen = DashboardGUI(self.root, self.show_history_screen, self.logout_action)
     
     def show_history_screen(self):
         self.clear_screen()
         self.current_screen = "history"
         self.root.geometry(WINDOW_DASHBOARD_SIZE)
-        self.history_screen = HistoryGUI(self.root, self.show_dashboard_screen)
+        self.history_screen = HistoryGUI(self.root, self.show_dashboard_screen, self.logout_action)
+
+    # logout current user
+    def logout_action(self):
+        self.current_user = None
+        self.id_token = None
+        self.refresh_token = None
+        self.show_auth_screen()
+        

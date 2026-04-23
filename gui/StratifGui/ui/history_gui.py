@@ -5,10 +5,11 @@ from ui.theme import COLORS, SPACING
 import ui.components as components
 
 class HistoryGUI:
-    def __init__(self, root, dashboard_navigation=None):
+    def __init__(self, root, dashboard_navigation=None, logout_action = None):
         self.root = root
         self.main_frame = None
         self.dashboard_navigation = dashboard_navigation
+        self.logout_action = logout_action
 
         self.build_screen()
 
@@ -48,6 +49,7 @@ class HistoryGUI:
             navbar,
             "Logout",
             width=12,
-            bg_key="button_red"
+            bg_key="button_red",
+            command=self.logout_action
         )
         logout_button.pack(side=tk.RIGHT)

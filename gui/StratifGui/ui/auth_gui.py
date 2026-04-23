@@ -3,6 +3,7 @@ from ui.theme import COLORS, SPACING
 import ui.components as components
 import ui.auth_components as auth_components
 
+from services.firebase_auth import signup_user, login_user
 
 class AuthGUI:
 
@@ -59,7 +60,7 @@ class AuthGUI:
         submit_button = components.create_button(
             self.main_frame,
             submit_text,
-            command=self.on_submit
+            command=self.handle_submit
         )
         submit_button.pack(fill="x", pady=(0, SPACING["md"]))
 
@@ -80,3 +81,37 @@ class AuthGUI:
             widget.destroy()
 
         self.build_screen()
+
+    # handles login and sign up button click
+    def handle_submit(self):
+        email = self.email_entry.get().strip()
+        password = self.password_entry.get().strip()
+
+        # check if main fields are empty
+        if not email or not password:
+            self.message_label.config(text="Please fill in all fields")
+            return
+
+        # if signup check confirm password too
+        if self.auth_mode == "signup":
+            confirm_password = self.confirm_password_entry.get().strip()
+
+            if not confirm_password:
+                self.message_label.config(text="Please confirm your password")
+                return
+
+            if password != confirm_password:
+                self.message_label.config(text="Passwords do not match")
+                return
+
+            success, message, user_data = signup_user(email, password)
+
+        else:
+            success, message, user_data = login_user(email, password)
+
+        # if auth worked go next screen
+        if success:
+            self.message_label.config(text="")
+            self.on_submit(user_data)
+        else:
+            self.message_label.config(text=message)
