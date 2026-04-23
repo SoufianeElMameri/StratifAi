@@ -4,7 +4,8 @@ from tkinter import ttk
 from ui.theme import COLORS, SPACING
 import ui.components as components
 from utils.file_handler import select_file
-
+from utils.ml_prediction import run_prediction
+from ui.trade_components import create_trade_row
 
 class DashboardGUI:
     def __init__(self, root, trade_history_navigation = NotImplemented, logout_action = None):
@@ -16,6 +17,15 @@ class DashboardGUI:
         self.selected_file_path = None
         self.selected_file_label = None
         self.file_message_label = None
+
+        self.selected_model = tk.StringVar()
+        self.model_dropdown = None
+
+        self.prediction_results = None
+        self.prediction_canvas = None
+        self.prediction_scrollbar = None
+        self.prediction_content = None
+        self.prediction_window = None
 
         self.build_screen()
 
@@ -92,6 +102,7 @@ class DashboardGUI:
             left_panel,
             "Predict",
             width=18,
+            command=self.handle_prediction,
             bg_key="button_primary"
         )
         predict_button.pack(side=tk.BOTTOM, fill=tk.X, padx=15, pady=15)
@@ -169,15 +180,13 @@ class DashboardGUI:
         )
         model_label.pack(anchor="w", pady=(0, 5))
         # drop down
-        selected_model = tk.StringVar()
-
-        model_dropdown = ttk.Combobox(
+        self.model_dropdown = ttk.Combobox(
             section_frame,
-            textvariable=selected_model,
+            textvariable=self.selected_model,
             values=["XGBoost", "LightGBM"],
             state="readonly"
         )
-        model_dropdown.pack(fill=tk.X)
+        self.model_dropdown.pack(fill=tk.X)
 
 
     # function that creates the area where predictions are displayed and handled
@@ -189,6 +198,7 @@ class DashboardGUI:
             borderwidth=1
         )
         dashboard_frame.pack(side=tk.LEFT, fill=tk.BOTH, expand=True, padx=(20, 0))
+
         # the area label
         title_label = components.create_label(
             dashboard_frame,
@@ -197,6 +207,7 @@ class DashboardGUI:
             bg_key="bg_secondary"
         )
         title_label.pack(anchor="w", padx=20, pady=(15, 10))
+
         # display area
         prediction_area = tk.Frame(
             dashboard_frame,
@@ -206,14 +217,52 @@ class DashboardGUI:
         )
         prediction_area.pack(fill=tk.BOTH, expand=True, padx=20, pady=(0, 15))
 
-        prediction_text = components.create_label(
+        self.prediction_canvas = tk.Canvas(
             prediction_area,
+            bg=COLORS["bg_primary"],
+            highlightthickness=0,
+            borderwidth=0
+        )
+        self.prediction_canvas.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
+
+        self.prediction_scrollbar = tk.Scrollbar(
+            prediction_area,
+            orient="vertical",
+            command=self.prediction_canvas.yview
+        )
+        self.prediction_scrollbar.pack(side=tk.RIGHT, fill=tk.Y)
+
+        self.prediction_canvas.configure(yscrollcommand=self.prediction_scrollbar.set)
+
+        self.prediction_content = tk.Frame(
+            self.prediction_canvas,
+            bg=COLORS["bg_primary"]
+        )
+
+        self.prediction_window = self.prediction_canvas.create_window(
+            (0, 0),
+            window=self.prediction_content,
+            anchor="nw"
+        )
+
+        self.prediction_content.bind(
+            "<Configure>",
+            lambda event: self.prediction_canvas.configure(
+                scrollregion=self.prediction_canvas.bbox("all")
+            )
+        )
+
+        self.prediction_canvas.bind("<Configure>", self.update_prediction_content_width)
+
+        prediction_text = components.create_label(
+            self.prediction_content,
             "Select a signal file and a model to make predictions...",
             font_key="body",
             fg_key="text_secondary",
             bg_key="bg_primary"
         )
-        prediction_text.place(relx=0.5, rely=0.5, anchor="center")
+        prediction_text.pack(pady=20)
+
         # button to save the selected trades
         save_button = components.create_button(
             dashboard_frame,
@@ -222,3 +271,55 @@ class DashboardGUI:
             bg_key="success"
         )
         save_button.pack(anchor="e", padx=20, pady=(0, 15))
+
+    # run prediction using selected file and selected model
+    def handle_prediction(self):
+        model_name = self.selected_model.get()
+
+        # stop if file was not selected
+        if not self.selected_file_path:
+            print("No file selected")
+            return
+
+        # stop if model was not selected
+        if not model_name:
+            print("No model selected")
+            return
+
+        results, message = run_prediction(self.selected_file_path, model_name)
+        print(message)
+
+        if results is None:
+            return
+
+        self.prediction_results = results
+        self.render_prediction_results()
+    
+    def update_prediction_content_width(self, event):
+        self.prediction_canvas.itemconfig(self.prediction_window, width=event.width)
+
+    # function that removes old rows before showing new prediction
+    def clear_prediction_display(self):
+        for widget in self.prediction_content.winfo_children():
+            widget.destroy()
+
+    # function to print one bucket rows into the display area
+    def render_bucket_rows(self, bucket_df):
+        sorted_bucket = bucket_df.sort_values(by="reg_pred_target", ascending=False)
+
+        for _, row in sorted_bucket.iterrows():
+            create_trade_row(
+                self.prediction_content,
+                row["date"],
+                row["ticker"],
+                row["entry_price"],
+                row["cash_per_trade"]
+            )
+
+    # print all the prediction buckets
+    def render_prediction_results(self):
+        self.clear_prediction_display()
+
+        self.render_bucket_rows(self.prediction_results["gold"])
+        self.render_bucket_rows(self.prediction_results["silver"])
+        self.render_bucket_rows(self.prediction_results["bronze"])
