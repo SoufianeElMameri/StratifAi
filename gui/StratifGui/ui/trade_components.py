@@ -9,19 +9,27 @@ def create_trade_row(master, date, ticker, entry_price, position_size, bucket_ty
 
     row_frame = tk.Frame(
         master,
-        bg=COLORS["bg_secondary"],
+        bg=COLORS["bg_primary"],
         relief="solid",
         borderwidth=1,
         height=46
     )
     row_frame.pack(fill=tk.X, pady=(0, 8))
     row_frame.pack_propagate(False)
+    row_frame.is_saved = False
+    row_frame.trade_data = {
+        "date": date,
+        "ticker": ticker,
+        "entry_price": entry_price,
+        "cash_per_trade": position_size,
+        "bucket": bucket_type
+    }
 
     # bucket color band
     band = tk.Frame(row_frame, bg=bucket["color"], width=6)
     band.pack(side=tk.LEFT, fill=tk.Y)
 
-    content_frame = tk.Frame(row_frame, bg=COLORS["bg_secondary"])
+    content_frame = tk.Frame(row_frame, bg=COLORS["bg_primary"])
     content_frame.pack(side=tk.LEFT, fill=tk.X, expand=True, padx=10)
 
     # small bucket badge
@@ -39,7 +47,7 @@ def create_trade_row(master, date, ticker, entry_price, position_size, bucket_ty
         content_frame,
         str(date),
         font_key="small",
-        bg_key="bg_secondary"
+        bg_key="bg_primary"
     )
     date_label.config(width=18, anchor="w")
     date_label.grid(row=0, column=1, padx=(20, 12), sticky="w")
@@ -48,7 +56,7 @@ def create_trade_row(master, date, ticker, entry_price, position_size, bucket_ty
         content_frame,
         str(ticker),
         font_key="small",
-        bg_key="bg_secondary"
+        bg_key="bg_primary"
     )
     ticker_label.config(width=10, anchor="w")
     ticker_label.grid(row=0, column=2, padx=(18, 12), sticky="w")
@@ -57,7 +65,7 @@ def create_trade_row(master, date, ticker, entry_price, position_size, bucket_ty
         content_frame,
         str(entry_price),
         font_key="small",
-        bg_key="bg_secondary"
+        bg_key="bg_primary"
     )
     entry_price_label.config(width=14, anchor="w")
     entry_price_label.grid(row=0, column=3, padx=(17, 12), sticky="w")
@@ -66,7 +74,7 @@ def create_trade_row(master, date, ticker, entry_price, position_size, bucket_ty
         content_frame,
         str(position_size),
         font_key="small",
-        bg_key="bg_secondary"
+        bg_key="bg_primary"
     )
     position_size_label.config(width=14, anchor="w")
     position_size_label.grid(row=0, column=4, sticky="w")
@@ -77,17 +85,18 @@ def create_trade_row(master, date, ticker, entry_price, position_size, bucket_ty
     def toggle_save():
         nonlocal is_saved
         is_saved = not is_saved
+        row_frame.is_saved = is_saved
 
         if is_saved:
             save_button.config(bg=COLORS["success"], activebackground=COLORS["success"])
         else:
-            save_button.config(bg=COLORS["button_secondary"], activebackground=COLORS["button_secondary"])
+            save_button.config(bg=COLORS["stone"], activebackground=COLORS["button_secondary"])
 
     save_button = components.create_button(
         row_frame,
         "Save",
         width=10,
-        bg_key="button_secondary",
+        bg_key="stone",
         command=toggle_save
     )
     save_button.pack(side=tk.RIGHT, padx=10)

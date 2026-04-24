@@ -139,6 +139,8 @@ def run_prediction(file_path, model_name):
     model, message = load_model(model_name)
     if model is None:
         return None, message
+    if model_name == "XGBoost":
+        print("XGBoost booster:", model.get_xgb_params().get("booster"))
 
     scaler, message = load_scaler(model_name)
     if scaler is None:

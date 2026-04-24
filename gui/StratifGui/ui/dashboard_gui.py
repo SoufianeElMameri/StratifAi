@@ -6,6 +6,7 @@ import ui.components as components
 from utils.file_handler import select_file
 from utils.ml_prediction import run_prediction
 from ui.trade_components import create_trade_row
+from utils.firestore_handler import save_trades_to_history
 
 class DashboardGUI:
     def __init__(self, root, trade_history_navigation = NotImplemented, logout_action = None):
@@ -26,6 +27,8 @@ class DashboardGUI:
         self.prediction_scrollbar = None
         self.prediction_content = None
         self.prediction_window = None
+
+        self.trade_count_label = None
 
         self.build_screen()
 
@@ -274,7 +277,7 @@ class DashboardGUI:
             font_key="small",
             bg_key="bg_primary"
         )
-        save_trade_label.pack(side=tk.RIGHT, padx=(10, 28))
+        save_trade_label.pack(side=tk.RIGHT, padx=(10, 38))
         self.prediction_canvas = tk.Canvas(
             prediction_area,
             bg=COLORS["bg_primary"],
@@ -321,14 +324,25 @@ class DashboardGUI:
         )
         prediction_text.pack(pady=20)
 
+        bottom_frame = tk.Frame(dashboard_frame, bg=COLORS["bg_secondary"])
+        bottom_frame.pack(fill=tk.X, padx=20, pady=(0, 15))
+
+        self.trade_count_label = components.create_label(
+            bottom_frame,
+            "Trades Count: 0",
+            font_key="small",
+            bg_key="bg_secondary"
+        )
+        self.trade_count_label.pack(side=tk.LEFT)
         # button to save the selected trades
         save_button = components.create_button(
-            dashboard_frame,
+            bottom_frame,
             "Save",
             width=12,
-            bg_key="success"
+            bg_key="success",
+            command=self.handle_save_trades
         )
-        save_button.pack(anchor="e", padx=20, pady=(0, 15))
+        save_button.pack(side=tk.RIGHT)
 
     # run prediction using selected file and selected model
     def handle_prediction(self):
@@ -382,3 +396,21 @@ class DashboardGUI:
         self.render_bucket_rows(self.prediction_results["gold"], "gold")
         self.render_bucket_rows(self.prediction_results["silver"], "silver")
         self.render_bucket_rows(self.prediction_results["bronze"], "bronze")
+
+        trade_count = (
+            len(self.prediction_results["gold"]) +
+            len(self.prediction_results["silver"]) +
+            len(self.prediction_results["bronze"])
+        )
+
+        self.trade_count_label.config(text=f"Trades Count: {trade_count}")
+
+    # function to collect rows that user marked as saved
+    def handle_save_trades(self):
+        saved_trades = []
+
+        for widget in self.prediction_content.winfo_children():
+            if hasattr(widget, "is_saved") and widget.is_saved:
+                saved_trades.append(widget.trade_data)
+
+        print(saved_trades)      
