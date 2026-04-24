@@ -1,55 +1,84 @@
 import tkinter as tk
-from ui.theme import COLORS
+from ui.theme import COLORS, BUCKETS
 import ui.components as components
 
+# function that creares one trade row widget
+def create_trade_row(master, date, ticker, entry_price, position_size, bucket_type):
+    
+    bucket = BUCKETS.get(bucket_type, BUCKETS["bronze"])
 
-# function that creates one trade row widget
-def create_trade_row(master, date, ticker, entry_price, position_size):
-    row_frame = tk.Frame(master, bg=COLORS["bg_secondary"], pady=8)
-    row_frame.pack(fill=tk.X, padx=10, pady=5)
+    row_frame = tk.Frame(
+        master,
+        bg=COLORS["bg_secondary"],
+        relief="solid",
+        borderwidth=1,
+        height=46
+    )
+    row_frame.pack(fill=tk.X, pady=(0, 8))
+    row_frame.pack_propagate(False)
 
-    left_side = tk.Frame(row_frame, bg=COLORS["bg_secondary"])
-    left_side.pack(side=tk.LEFT, fill=tk.X, expand=True)
-    # trade date
+    # bucket color band
+    band = tk.Frame(row_frame, bg=bucket["color"], width=6)
+    band.pack(side=tk.LEFT, fill=tk.Y)
+
+    content_frame = tk.Frame(row_frame, bg=COLORS["bg_secondary"])
+    content_frame.pack(side=tk.LEFT, fill=tk.X, expand=True, padx=10)
+
+    # small bucket badge
+    badge_label = tk.Label(
+        content_frame,
+        text=bucket["label"],
+        bg=bucket["color"],
+        fg=COLORS["bg_primary"],
+        font=("Arial", 8, "bold"),
+        width=7
+    )
+    badge_label.grid(row=0, column=0, padx=(0, 45), sticky="w")
+
     date_label = components.create_label(
-        left_side,
-        f"Date: {date}",
+        content_frame,
+        str(date),
         font_key="small",
         bg_key="bg_secondary"
     )
-    date_label.pack(side=tk.LEFT, padx=(0, 20))
-    # ticker label
+    date_label.config(width=18, anchor="w")
+    date_label.grid(row=0, column=1, padx=(20, 12), sticky="w")
+
     ticker_label = components.create_label(
-        left_side,
-        f"Ticker: {ticker}",
+        content_frame,
+        str(ticker),
         font_key="small",
         bg_key="bg_secondary"
     )
-    ticker_label.pack(side=tk.LEFT, padx=(0, 20))
-    # entry price
-    entry_label = components.create_label(
-        left_side,
-        f"Entry: {entry_price}",
-        font_key="small",
-        bg_key="bg_secondary"
-    )
-    entry_label.pack(side=tk.LEFT, padx=(0, 20))
-    # position size in cash
-    position_label = components.create_label(
-        left_side,
-        f"Position Size: {position_size}",
-        font_key="small",
-        bg_key="bg_secondary"
-    )
-    position_label.pack(side=tk.LEFT)
+    ticker_label.config(width=10, anchor="w")
+    ticker_label.grid(row=0, column=2, padx=(18, 12), sticky="w")
 
-    save_state = {"saved": False}
+    entry_price_label = components.create_label(
+        content_frame,
+        str(entry_price),
+        font_key="small",
+        bg_key="bg_secondary"
+    )
+    entry_price_label.config(width=14, anchor="w")
+    entry_price_label.grid(row=0, column=3, padx=(17, 12), sticky="w")
 
-    # toggle save button color
+    position_size_label = components.create_label(
+        content_frame,
+        str(position_size),
+        font_key="small",
+        bg_key="bg_secondary"
+    )
+    position_size_label.config(width=14, anchor="w")
+    position_size_label.grid(row=0, column=4, sticky="w")
+
+    is_saved = False
+
+    # toggle save button
     def toggle_save():
-        save_state["saved"] = not save_state["saved"]
+        nonlocal is_saved
+        is_saved = not is_saved
 
-        if save_state["saved"]:
+        if is_saved:
             save_button.config(bg=COLORS["success"], activebackground=COLORS["success"])
         else:
             save_button.config(bg=COLORS["button_secondary"], activebackground=COLORS["button_secondary"])
@@ -61,6 +90,6 @@ def create_trade_row(master, date, ticker, entry_price, position_size):
         bg_key="button_secondary",
         command=toggle_save
     )
-    save_button.pack(side=tk.RIGHT)
+    save_button.pack(side=tk.RIGHT, padx=10)
 
     return row_frame

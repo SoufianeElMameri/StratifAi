@@ -212,11 +212,69 @@ class DashboardGUI:
         prediction_area = tk.Frame(
             dashboard_frame,
             bg=COLORS["bg_primary"],
-            relief="solid",
-            borderwidth=1
         )
         prediction_area.pack(fill=tk.BOTH, expand=True, padx=20, pady=(0, 15))
+        # header row above the scrollable rows
+        header_frame = tk.Frame(
+            prediction_area,
+            bg=COLORS["bg_primary"],
+            height=46
+        )
+        header_frame.pack(fill=tk.X)
+        header_frame.pack_propagate(False)
 
+        tier_rank_label = components.create_label(
+            header_frame,
+            "Tier Rank",
+            font_key="small",
+            bg_key="bg_primary"
+        )
+        tier_rank_label.config(width=15, anchor="w")
+        tier_rank_label.pack(side=tk.LEFT, padx=(16, 10))
+
+        entry_date_label = components.create_label(
+            header_frame,
+            "Entry Date",
+            font_key="small",
+            bg_key="bg_primary"
+        )
+        entry_date_label.config(width=18, anchor="w")
+        entry_date_label.pack(side=tk.LEFT, padx=(0, 10))
+
+        ticker_label = components.create_label(
+            header_frame,
+            "Ticker",
+            font_key="small",
+            bg_key="bg_primary"
+        )
+        ticker_label.config(width=10, anchor="w")
+        ticker_label.pack(side=tk.LEFT, padx=(0, 10))
+
+        entry_price_label = components.create_label(
+            header_frame,
+            "Entry Price",
+            font_key="small",
+            bg_key="bg_primary"
+        )
+        entry_price_label.config(width=14, anchor="w")
+        entry_price_label.pack(side=tk.LEFT, padx=(0, 10))
+
+        position_size_label = components.create_label(
+            header_frame,
+            "Position Size",
+            font_key="small",
+            bg_key="bg_primary"
+        )
+        position_size_label.config(width=14, anchor="w")
+        position_size_label.pack(side=tk.LEFT, padx=(0, 10))
+
+        save_trade_label = components.create_label(
+            header_frame,
+            "Save Trade",
+            font_key="small",
+            bg_key="bg_primary"
+        )
+        save_trade_label.pack(side=tk.RIGHT, padx=(10, 28))
         self.prediction_canvas = tk.Canvas(
             prediction_area,
             bg=COLORS["bg_primary"],
@@ -304,7 +362,7 @@ class DashboardGUI:
             widget.destroy()
 
     # function to print one bucket rows into the display area
-    def render_bucket_rows(self, bucket_df):
+    def render_bucket_rows(self, bucket_df, bucket_tier):
         sorted_bucket = bucket_df.sort_values(by="reg_pred_target", ascending=False)
 
         for _, row in sorted_bucket.iterrows():
@@ -313,13 +371,14 @@ class DashboardGUI:
                 row["date"],
                 row["ticker"],
                 row["entry_price"],
-                row["cash_per_trade"]
+                row["cash_per_trade"],
+                bucket_tier
             )
 
     # print all the prediction buckets
     def render_prediction_results(self):
         self.clear_prediction_display()
 
-        self.render_bucket_rows(self.prediction_results["gold"])
-        self.render_bucket_rows(self.prediction_results["silver"])
-        self.render_bucket_rows(self.prediction_results["bronze"])
+        self.render_bucket_rows(self.prediction_results["gold"], "gold")
+        self.render_bucket_rows(self.prediction_results["silver"], "silver")
+        self.render_bucket_rows(self.prediction_results["bronze"], "bronze")

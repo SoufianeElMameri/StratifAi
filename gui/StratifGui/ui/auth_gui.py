@@ -4,6 +4,7 @@ import ui.components as components
 import ui.auth_components as auth_components
 
 from services.firebase_auth import signup_user, login_user
+from services.session_handler import save_session
 
 class AuthGUI:
 
@@ -112,6 +113,7 @@ class AuthGUI:
         # if auth worked go next screen
         if success:
             self.message_label.config(text="")
+            save_session(user_data)
             self.on_submit(user_data)
         else:
             self.message_label.config(text=message)

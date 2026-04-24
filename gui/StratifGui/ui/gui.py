@@ -5,6 +5,7 @@ from ui.theme import WINDOW_TITLE, WINDOW_AUTH_SIZE, WINDOW_RESIZABLE_X, WINDOW_
 from ui.auth_gui import AuthGUI
 from ui.dashboard_gui import DashboardGUI
 from ui.history_gui import HistoryGUI
+from services.session_handler import clear_session, load_session
 
 class StratifAIGUI:
 
@@ -16,7 +17,14 @@ class StratifAIGUI:
         self.refresh_token = None
 
         self.setup_window()
-        self.show_auth_screen()
+        saved_session = load_session()
+
+        if saved_session:
+            self.current_user = saved_session
+            self.refresh_token = saved_session.get("refreshToken")
+            self.show_dashboard_screen()
+        else:
+            self.show_auth_screen()
 
     # apply the main window settings
     def setup_window(self):
@@ -58,5 +66,6 @@ class StratifAIGUI:
         self.current_user = None
         self.id_token = None
         self.refresh_token = None
+        clear_session()
         self.show_auth_screen()
         

@@ -40,6 +40,21 @@ SPACING = {
     "lg": 20,
     "xl": 30
 }
+# bucket styling for trade rows
+BUCKETS = {
+        "gold": {
+            "label": "GOLD",
+            "color": "#D9B231"
+        },
+        "silver": {
+            "label": "SILVER",
+            "color": "#C0C0C0"
+        },
+        "bronze": {
+            "label": "BRONZE",
+            "color": "#C1874C"
+        }
+    }
 
 # window settings
 WINDOW_TITLE = "StratifAI"
