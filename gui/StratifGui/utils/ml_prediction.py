@@ -57,8 +57,9 @@ def load_input_file(file_path):
 # function that loads the selected model
 def load_model(model_name):
     try:
+        print(model_name)
         model_path = MODEL_PATHS.get(model_name)
-
+        print(model_path)
         if not model_path:
             return None, "Selected model is not valid"
 
@@ -130,21 +131,21 @@ def create_reg_buckets(filtered_df):
 def run_prediction(file_path, model_name):
     input_df, message = load_input_file(file_path)
     if input_df is None:
-        return None, message
+        return None, message, True
 
     meta_df, X, message = prepare_prediction_data(input_df)
     if X is None:
-        return None, message
+        return None, message, True
 
     model, message = load_model(model_name)
     if model is None:
-        return None, message
+        return None, message, True
     if model_name == "XGBoost":
         print("XGBoost booster:", model.get_xgb_params().get("booster"))
 
     scaler, message = load_scaler(model_name)
     if scaler is None:
-        return None, message
+        return None, message, True
 
     try:
         X_scaled = scaler.transform(X)
@@ -164,7 +165,7 @@ def run_prediction(file_path, model_name):
             "bronze": bronze_df
         }
 
-        return results, "Prediction completed successfully"
+        return results, "Prediction completed successfully", False
 
     except Exception as error:
-        return None, f"Prediction failed: {error}"
+        return None, f"Prediction failed: {error}", True

@@ -7,6 +7,7 @@ from utils.file_handler import select_file
 from utils.ml_prediction import run_prediction
 from ui.trade_components import create_trade_row
 from utils.firestore_handler import save_trades_to_history
+from services.user_config import get_user_id, get_id_token
 
 class DashboardGUI:
     def __init__(self, root, trade_history_navigation = NotImplemented, logout_action = None):
@@ -29,6 +30,7 @@ class DashboardGUI:
         self.prediction_window = None
 
         self.trade_count_label = None
+        self.dashboard_message_label = None
 
         self.build_screen()
 
@@ -334,6 +336,14 @@ class DashboardGUI:
             bg_key="bg_secondary"
         )
         self.trade_count_label.pack(side=tk.LEFT)
+
+        self.dashboard_message_label = components.create_label(
+            bottom_frame,
+            "",
+            font_key="small",
+            bg_key="bg_secondary"
+        )
+        self.dashboard_message_label.pack(side=tk.LEFT, expand=True)
         # button to save the selected trades
         save_button = components.create_button(
             bottom_frame,
@@ -350,17 +360,19 @@ class DashboardGUI:
 
         # stop if file was not selected
         if not self.selected_file_path:
-            print("No file selected")
+            self.show_dashboard_message("No file selected", "error")
             return
 
         # stop if model was not selected
         if not model_name:
-            print("No model selected")
+            self.show_dashboard_message("No model selected", "error")
             return
 
-        results, message = run_prediction(self.selected_file_path, model_name)
-        print(message)
-
+        results, message, error_flag = run_prediction(self.selected_file_path, model_name)
+        if error_flag:
+            self.show_dashboard_message(message, "error")
+        else:
+            self.show_dashboard_message(message, "success")
         if results is None:
             return
 
@@ -405,6 +417,19 @@ class DashboardGUI:
 
         self.trade_count_label.config(text=f"Trades Count: {trade_count}")
 
+    # show dashboard messages
+    def show_dashboard_message(self, message, message_type="error"):
+        if message_type == "success":
+            self.dashboard_message_label.config(
+                text=message,
+                fg=COLORS["success"]
+            )
+        else:
+            self.dashboard_message_label.config(
+                text=message,
+                fg=COLORS["error"]
+            )
+
     # function to collect rows that user marked as saved
     def handle_save_trades(self):
         saved_trades = []
@@ -413,4 +438,9 @@ class DashboardGUI:
             if hasattr(widget, "is_saved") and widget.is_saved:
                 saved_trades.append(widget.trade_data)
 
-        print(saved_trades)      
+        success, message = save_trades_to_history(saved_trades)
+
+        if success:
+            self.show_dashboard_message(message, "success")
+        else:
+            self.show_dashboard_message(message, "error")

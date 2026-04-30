@@ -6,6 +6,7 @@ from ui.auth_gui import AuthGUI
 from ui.dashboard_gui import DashboardGUI
 from ui.history_gui import HistoryGUI
 from services.session_handler import clear_session, load_session
+from services.user_config import set_user, clear_user
 
 class StratifAIGUI:
 
@@ -45,6 +46,9 @@ class StratifAIGUI:
         self.auth_screen = AuthGUI(self.root, self.show_dashboard_screen)
 
     def show_dashboard_screen(self, user_data=None):
+        if user_data:
+            set_user(user_data)
+
         self.clear_screen()
         self.current_screen = "dashboard"
         self.root.geometry(WINDOW_DASHBOARD_SIZE)
@@ -66,6 +70,7 @@ class StratifAIGUI:
         self.current_user = None
         self.id_token = None
         self.refresh_token = None
+        clear_user()
         clear_session()
         self.show_auth_screen()
         
