@@ -106,21 +106,21 @@ class HistoryGUI:
 
         self.ticker_filter_entry = tk.Entry(filter_frame, width=18)
         self.ticker_filter_entry.pack(side=tk.LEFT, padx=(8, 20))
-
+        # filter apply button
         filter_button = components.create_button(
             filter_frame,
             "Apply",
             width=10,
-            bg_key="button_primary",
+            bg_key="success",
             command=self.apply_filters
         )
         filter_button.pack(side=tk.LEFT)
-
+        # filter clearing button
         clear_button = components.create_button(
             filter_frame,
             "Clear",
             width=10,
-            bg_key="button_secondary",
+            bg_key="error",
             command=self.clear_filters
         )
         clear_button.pack(side=tk.LEFT, padx=(10, 0))
@@ -134,7 +134,7 @@ class HistoryGUI:
             pady=15
         )
         history_container.pack(fill=tk.BOTH, expand=True, padx=30, pady=(0, 30))
-
+        # create the label for the screen
         title_label = components.create_label(
             history_container,
             "Saved Trade History",
@@ -149,7 +149,7 @@ class HistoryGUI:
 
         pagination_frame = tk.Frame(history_container, bg=COLORS["bg_secondary"])
         pagination_frame.pack(fill=tk.X, pady=(15, 0))
-
+        # trades pages and buttong to navigate between them
         previous_button = components.create_button(
             pagination_frame,
             "<",
@@ -254,7 +254,7 @@ class HistoryGUI:
         ]
 
         # create the table header row
-        header_frame = tk.Frame(self.trades_frame, bg=COLORS["bg_primary"], height=38)
+        header_frame = tk.Frame(self.trades_frame, bg="black", height=38)
         header_frame.pack(fill=tk.X, pady=(0, 5))
         header_frame.pack_propagate(False)
 
@@ -267,7 +267,7 @@ class HistoryGUI:
                 fg_key="text_primary",
                 bg_key="bg_primary"
             )
-            label.config(width=width, anchor="w")
+            label.config(width=width, anchor="w", fg="white", bg="black")
             label.grid(row=0, column=index, sticky="w", padx=(10, 0), pady=8)
 
         # create one row for each saved trade on this page
