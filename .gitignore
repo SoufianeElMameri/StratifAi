@@ -9,3 +9,5 @@ library/__pycache__/feature_engineering.cpython-314.pyc
 *.joblib
 *.pyc
 *.txt
+gui/StratifGui/services/firebase_config.py
+gui/StratifGui/services/session/session.json
