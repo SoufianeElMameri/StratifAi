@@ -391,7 +391,7 @@ class DashboardGUI:
     def render_bucket_rows(self, bucket_df, bucket_tier):
         sorted_bucket = bucket_df.sort_values(by="reg_pred_target", ascending=False)
 
-        for _, row in sorted_bucket.iterrows():
+        for i, row in sorted_bucket.iterrows():
             create_trade_row(
                 self.prediction_content,
                 row["date"],

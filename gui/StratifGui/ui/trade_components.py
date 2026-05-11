@@ -6,16 +6,16 @@ import ui.components as components
 def create_trade_row(master, date, ticker, entry_price, position_size, bucket_type):
     
     bucket = BUCKETS.get(bucket_type, BUCKETS["bronze"])
+    bg_color = COLORS["bg_secondary"]  # use the same grey for all rows
 
     row_frame = tk.Frame(
         master,
-        bg=COLORS["bg_primary"],
-        relief="solid",
-        borderwidth=1,
+        bg=bg_color,
         height=46
     )
     row_frame.pack(fill=tk.X, pady=(0, 8))
     row_frame.pack_propagate(False)
+
     row_frame.is_saved = False
     row_frame.trade_data = {
         "date": date,
@@ -29,7 +29,7 @@ def create_trade_row(master, date, ticker, entry_price, position_size, bucket_ty
     band = tk.Frame(row_frame, bg=bucket["color"], width=6)
     band.pack(side=tk.LEFT, fill=tk.Y)
 
-    content_frame = tk.Frame(row_frame, bg=COLORS["bg_primary"])
+    content_frame = tk.Frame(row_frame, bg=bg_color)
     content_frame.pack(side=tk.LEFT, fill=tk.X, expand=True, padx=10)
 
     # small bucket badge
@@ -49,7 +49,7 @@ def create_trade_row(master, date, ticker, entry_price, position_size, bucket_ty
         font_key="small",
         bg_key="bg_primary"
     )
-    date_label.config(width=18, anchor="w")
+    date_label.config(width=18, anchor="w", bg=bg_color)
     date_label.grid(row=0, column=1, padx=(20, 12), sticky="w")
 
     ticker_label = components.create_label(
@@ -58,7 +58,7 @@ def create_trade_row(master, date, ticker, entry_price, position_size, bucket_ty
         font_key="small",
         bg_key="bg_primary"
     )
-    ticker_label.config(width=10, anchor="w")
+    ticker_label.config(width=10, anchor="w", bg=bg_color)
     ticker_label.grid(row=0, column=2, padx=(18, 12), sticky="w")
 
     entry_price_label = components.create_label(
@@ -67,7 +67,7 @@ def create_trade_row(master, date, ticker, entry_price, position_size, bucket_ty
         font_key="small",
         bg_key="bg_primary"
     )
-    entry_price_label.config(width=14, anchor="w")
+    entry_price_label.config(width=14, anchor="w", bg=bg_color)
     entry_price_label.grid(row=0, column=3, padx=(17, 12), sticky="w")
 
     position_size_label = components.create_label(
@@ -76,7 +76,7 @@ def create_trade_row(master, date, ticker, entry_price, position_size, bucket_ty
         font_key="small",
         bg_key="bg_primary"
     )
-    position_size_label.config(width=14, anchor="w")
+    position_size_label.config(width=14, anchor="w", bg=bg_color)
     position_size_label.grid(row=0, column=4, sticky="w")
 
     is_saved = False
@@ -90,7 +90,7 @@ def create_trade_row(master, date, ticker, entry_price, position_size, bucket_ty
         if is_saved:
             save_button.config(bg=COLORS["success"], activebackground=COLORS["success"])
         else:
-            save_button.config(bg=COLORS["stone"], activebackground=COLORS["button_secondary"])
+            save_button.config(bg=COLORS["stone"], activebackground=COLORS["stone"])
 
     save_button = components.create_button(
         row_frame,

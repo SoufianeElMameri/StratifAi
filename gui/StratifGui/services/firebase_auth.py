@@ -18,6 +18,7 @@ def send_auth_request(url, email, password):
         "returnSecureToken": True
     }
 
+    data = json.dumps(payload).encode("utf-8")
 
     request = urllib.request.Request(
         url,

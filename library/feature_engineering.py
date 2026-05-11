@@ -26,9 +26,9 @@ def feature_engineering_nd_data_cleaning(all_trades_df):
     
     
     feature_cols = [
-        "sma_20", "sma_50", "sma_diff",
+        "dist_sma_20", "dist_sma_50", "sma_diff",
         "rsi_14",
-        "macd", "macd_signal", "macd_hist",
+        "macd", "macd_signal", "macd_hist_pct",
         "atr_14", "atr_price_volatility",
         "bb_mid_20", "bb_upper_20", "bb_lower_20",
         "bb_price_volatility", "bb_pctb_20",
