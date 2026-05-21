@@ -148,7 +148,7 @@ def run_prediction(file_path, model_name):
         return None, message, True
 
     try:
-        X_scaled = scaler.transform(X)
+        X_scaled = scaler.transform(X.values)
         reg_preds = model.predict(X_scaled)
 
         prediction_df = meta_df.copy()

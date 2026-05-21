@@ -8,6 +8,18 @@ from utils.ml_prediction import run_prediction
 from ui.trade_components import create_trade_row
 from utils.firestore_handler import save_trades_to_history
 from services.user_config import get_user_id, get_id_token
+import threading
+
+MODEL_STATS = {
+    "XGBoost": {
+        "Signal Quality": 5,
+        "Trade Coverage": 3
+    },
+    "LightGBM": {
+        "Signal Quality": 4,
+        "Trade Coverage": 5
+    }
+}
 
 class DashboardGUI:
     def __init__(self, root, trade_history_navigation = NotImplemented, logout_action = None):
@@ -31,6 +43,9 @@ class DashboardGUI:
 
         self.trade_count_label = None
         self.dashboard_message_label = None
+        self.model_stats_frame = None
+        self.loading_frame = None
+        self.loading_bar = None
 
         self.build_screen()
 
@@ -102,6 +117,7 @@ class DashboardGUI:
         self.create_file_selection_section(left_panel)
         # create the model selection
         self.create_model_selection_section(left_panel)
+
         # prediction button that will start the prediction proccess
         predict_button = components.create_button(
             left_panel,
@@ -192,8 +208,50 @@ class DashboardGUI:
             state="readonly"
         )
         self.model_dropdown.pack(fill=tk.X)
+        self.model_stats_frame = tk.Frame(section_frame, bg=COLORS["bg_secondary"])
+        self.model_stats_frame.pack(fill=tk.X, pady=(10, 0))
 
+        self.model_dropdown.bind("<<ComboboxSelected>>", self.update_model_stats)
+       
 
+    def create_rating_icons(self, master, rating):
+        icons_frame = tk.Frame(master, bg=COLORS["bg_secondary"])
+        icons_frame.pack(anchor="w", pady=(0, 4))
+
+        for i in range(5):
+            color = COLORS["button_gold"] if i < rating else COLORS["stone"]
+
+            icon = tk.Label(
+                icons_frame,
+                bg=color,
+                width=2,
+                height=1
+            )
+            icon.pack(side=tk.LEFT, padx=(0, 3))
+
+        return icons_frame
+
+    def update_model_stats(self, event=None):
+        for widget in self.model_stats_frame.winfo_children():
+            widget.destroy()
+
+        model_name = self.selected_model.get()
+        stats = MODEL_STATS.get(model_name)
+
+        if not stats:
+            return
+
+        for label, rating in stats.items():
+            stat_label = components.create_label(
+                self.model_stats_frame,
+                label,
+                font_key="small",
+                fg_key="text_secondary",
+                bg_key="bg_secondary"
+            )
+            stat_label.pack(anchor="w")
+
+            self.create_rating_icons(self.model_stats_frame, rating)
     # function that creates the area where predictions are displayed and handled
     def create_prediction_area(self, master):
         dashboard_frame = tk.Frame(
@@ -325,6 +383,29 @@ class DashboardGUI:
             bg_key="bg_primary"
         )
         prediction_text.pack(pady=20)
+        self.loading_frame = tk.Frame(
+            self.prediction_content,
+            bg=COLORS["bg_primary"]
+        )
+
+        loading_label = components.create_label(
+            self.loading_frame,
+            "Running prediction...",
+            font_key="body",
+            fg_key="text_secondary",
+            bg_key="bg_primary"
+        )
+        loading_label.pack(pady=(20, 8))
+
+        self.loading_bar = ttk.Progressbar(
+            self.loading_frame,
+            mode="indeterminate",
+            length=180
+        )
+        self.loading_bar.pack()
+
+        self.loading_frame.place(relx=0.5, rely=0.5, anchor="center")
+        self.loading_frame.place_forget()
 
         bottom_frame = tk.Frame(dashboard_frame, bg=COLORS["bg_secondary"])
         bottom_frame.pack(fill=tk.X, padx=20, pady=(0, 15))
@@ -368,24 +449,59 @@ class DashboardGUI:
             self.show_dashboard_message("No model selected", "error")
             return
 
-        results, message, error_flag = run_prediction(self.selected_file_path, model_name)
+        self.show_dashboard_message("", "success")
+        self.show_loading()
+
+        prediction_thread = threading.Thread(
+            target=self.run_prediction_thread,
+            args=(self.selected_file_path, model_name),
+            daemon=True
+        )
+        prediction_thread.start()
+
+    # show loading while prediction is running
+    def show_loading(self):
+        self.clear_prediction_display()
+        self.loading_frame.place(relx=0.5, rely=0.5, anchor="center")
+        self.loading_bar.start(10)
+
+    # hide loading after prediction is done
+    def hide_loading(self):
+        self.loading_bar.stop()
+        self.loading_frame.place_forget()
+        
+    # run prediction outside the gui thread
+    def run_prediction_thread(self, file_path, model_name):
+        results, message, error_flag = run_prediction(file_path, model_name)
+
+        self.root.after(
+            0,
+            lambda: self.finish_prediction(results, message, error_flag)
+        )
+
+    # update gui when prediction is finished
+    def finish_prediction(self, results, message, error_flag):
+        self.hide_loading()
+
         if error_flag:
             self.show_dashboard_message(message, "error")
         else:
             self.show_dashboard_message(message, "success")
+
         if results is None:
             return
 
         self.prediction_results = results
         self.render_prediction_results()
-    
+
     def update_prediction_content_width(self, event):
         self.prediction_canvas.itemconfig(self.prediction_window, width=event.width)
 
     # function that removes old rows before showing new prediction
     def clear_prediction_display(self):
         for widget in self.prediction_content.winfo_children():
-            widget.destroy()
+            if widget != self.loading_frame:
+                widget.destroy()
 
     # function to print one bucket rows into the display area
     def render_bucket_rows(self, bucket_df, bucket_tier):
