@@ -1,6 +1,5 @@
 import numpy as np
 import pandas as pd
-from sklearn.preprocessing import StandardScaler
 
 
 def feature_engineering_nd_data_cleaning(all_trades_df):
@@ -16,15 +15,15 @@ def feature_engineering_nd_data_cleaning(all_trades_df):
     # scaling the macd histogram
     all_trades_df["macd_hist_pct"] = all_trades_df["macd_hist"] / all_trades_df["close"]
 
-    # columns to drop to avoid data snooping and errors
-    drop_cols = [
+    # columns to keep for later evaluation
+    meta_cols = [
         "date","ticker", "net_pnl", "exit_price", "quantity",
         "cash_per_trade", "entry_price", "target"
     ]
-    #  save the columns before dropping them
-    dropped_columns = all_trades_df[drop_cols].copy()
+    #  save the columns 
+    meta_data = all_trades_df[meta_cols].copy()
     
-    
+    # required feature columns
     feature_cols = [
         "dist_sma_20", "dist_sma_50", "sma_diff",
         "rsi_14",
@@ -46,7 +45,5 @@ def feature_engineering_nd_data_cleaning(all_trades_df):
     X = all_trades_df[feature_cols].astype(float)
     y_reg   = all_trades_df["target"].astype(float)   
 
-    # drop the columns we dont need 
-    all_trades_df.drop(columns=drop_cols, inplace=True, errors="ignore")
     
-    return dropped_columns.loc[X.index], y_reg, X
+    return meta_data.loc[X.index], y_reg, X

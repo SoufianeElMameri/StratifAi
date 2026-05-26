@@ -51,7 +51,7 @@ def save_feature_importance(model, X_test_df, output_prefix):
 
     feature_importance.to_csv( f"output/analysis/{output_prefix}_feature_importance.csv", index=False)
 
-def train_xgb_and_save(reg_model, cls_model, ml_model='xgboost', classifier_flag = True, file_name='long.csv', base_name='', train_split=0.8,dropped_col_df = None , X = None , y = None):
+def train_xgb_and_save(reg_model, cls_model, ml_model='xgboost', classifier_flag = True, file_name='long.csv', base_name='', train_split=0.8,meta_col_df = None , X = None , y = None):
     file_name = file_name.split('.')[0]
     print(f'Runing {ml_model} on {file_name} trades')
     reg_model_path  = f"output/ml_models/{base_name}{ml_model}_{file_name}_regressor.joblib"
@@ -76,7 +76,7 @@ def train_xgb_and_save(reg_model, cls_model, ml_model='xgboost', classifier_flag
     y_cls_train = y_cls.iloc[:train_rows].values
     y_cls_test  = y_cls.iloc[train_rows:].values
 
-    test_meta = dropped_col_df.iloc[train_rows:].reset_index(drop=True)
+    test_meta = meta_col_df.iloc[train_rows:].reset_index(drop=True)
 
     scaler  = StandardScaler()
     X_train = scaler.fit_transform(X_train)
