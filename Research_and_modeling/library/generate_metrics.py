@@ -20,13 +20,6 @@ def perf_matrix_generation(all_trades_df, test_name='default', output_metrics_pa
     avg_pct_per_trade = round(all_trades_df["ret"].mean(), 3)    
 
 
-    # printing results
-    # print("\n============================ METRICS ============================")
-    # print("Total trades:         ", total_trades)
-    # print("Win rate (%):         ", win_rate)
-    # print("total_pnl:            ", total_pnl)
-    # print("average % per trade.: ", avg_pct_per_trade)
-
     matrix_df = pd.DataFrame([{
         "total_trades": total_trades,
         "win_rate": win_rate,

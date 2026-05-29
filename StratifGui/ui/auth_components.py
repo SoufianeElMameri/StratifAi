@@ -8,7 +8,8 @@ def create_auth_title(master):
     title_label = components.create_label(
         master,
         "StratifAI",
-        font_key="title"
+        font_key="title",
+        bg_key="bg_primary"
     )
     title_label.pack(anchor="w", pady=(0, SPACING["lg"]))
     return title_label
@@ -23,7 +24,8 @@ def create_auth_field(master, label_text, show=None):
         field_frame,
         label_text,
         font_key="body",
-        fg_key="text_primary"
+        fg_key="text_primary",
+        bg_key="bg_primary"
     )
     field_label.pack(anchor="w", pady=(0, 5))
 

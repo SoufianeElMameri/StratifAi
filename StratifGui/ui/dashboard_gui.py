@@ -61,8 +61,8 @@ class DashboardGUI:
     # function that creates the top navigation bar
     def create_navbar(self):
         navbar = tk.Frame(self.main_frame, bg=COLORS["bg_secondary"], pady=12)
-        navbar.pack(fill=tk.X)
-
+        navbar.pack(fill=tk.X, padx=20)
+        
         left_side = tk.Frame(navbar, bg=COLORS["bg_secondary"])
         left_side.pack(side=tk.LEFT)
         # label to show which user is currently logged in

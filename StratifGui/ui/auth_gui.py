@@ -53,7 +53,8 @@ class AuthGUI:
             self.main_frame,
             "",
             font_key="small",
-            fg_key="error"
+            fg_key="error",
+            bg_key="bg_primary"
         )
         self.message_label.pack(anchor="w", pady=(0, SPACING["sm"]))
 

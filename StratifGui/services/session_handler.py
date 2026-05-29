@@ -29,3 +29,5 @@ def load_session():
 def clear_session():
     if os.path.exists(SESSION_FILE):
         os.remove(SESSION_FILE)
+
+

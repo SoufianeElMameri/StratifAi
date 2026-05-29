@@ -7,6 +7,7 @@ from ui.dashboard_gui import DashboardGUI
 from ui.history_gui import HistoryGUI
 from services.session_handler import clear_session, load_session
 from services.user_config import set_user, clear_user
+from services.firebase_auth import refresh_id_token
 
 
 class StratifAIGUI:
@@ -25,7 +26,8 @@ class StratifAIGUI:
         saved_session = load_session()
 
         if saved_session:
-            set_user(saved_session)
+            refreshed_user = refresh_id_token(saved_session.get("refreshToken"))
+            set_user(refreshed_user)
             self.build_main_app()
         else:
             self.show_auth_screen()
