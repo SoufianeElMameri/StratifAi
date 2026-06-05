@@ -1,15 +1,4 @@
-library/__pycache__/backtester.cpython-314.pyc
-library/__pycache__/feature_engineering.cpython-314.pyc
-/library/__pycache__
 *.csv
-*.doc
-*.docx
-*.jpg
-*.png
-*.joblib
 *.pyc
-*.txt
-gui/StratifGui/services/firebase_config.py
-gui/StratifGui/services/session/session.json
-StratifGui/services/session/session.json
-StratifGui/services/firebase_config.py
+*.parquet
+*.parquet
