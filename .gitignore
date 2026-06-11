@@ -1,8 +1,4 @@
-library/__pycache__/backtester.cpython-314.pyc
-library/__pycache__/feature_engineering.cpython-314.pyc
-/library/__pycache__
 *.csv
-*.doc
-*.docx
-*.jpg
-*.png
+*.pyc
+*.parquet
+*.parquet
